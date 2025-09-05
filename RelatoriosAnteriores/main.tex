@@ -1,0 +1,324 @@
+\documentclass[12pt]{article}
+\usepackage{sbc-template} 
+\usepackage{graphicx,url}
+\usepackage{url}
+\usepackage[brazil]{babel} 
+\usepackage[utf8]{inputenc} 
+\usepackage[T1]{fontenc}
+\usepackage[normalem]{ulem}
+\usepackage[hidelinks]{hyperref}
+
+\usepackage[square,authoryear]{natbib}
+\usepackage{amssymb} 
+\usepackage{mathalfa} 
+\usepackage{algorithm} 
+\usepackage{algpseudocode} 
+\usepackage[table]{xcolor}
+\usepackage{array}
+\usepackage{titlesec}
+\usepackage{mdframed}
+\usepackage{listings}
+
+\usepackage{amsmath} 
+\usepackage{booktabs}
+
+\urlstyle{same}
+
+\newcolumntype{L}[1]{>{\raggedright\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
+\newcolumntype{C}[1]{>{\centering\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
+
+\newcommand\Tstrut{\rule{0pt}{2.6ex}} 
+\newcommand\Bstrut{\rule[-0.9ex]{0pt}{0pt}} 
+\newcommand{\scell}[2][c]{\begin{tabular}[#1]{@{}c@{}}#2\end{tabular}}
+
+\usepackage[nolist,nohyperlinks]{acronym}
+
+\title{Análise do impacto de campanhas pró-aleitamento materno
+na mortalidade neonatal}
+
+\author{Julia Iacovellis Pinho\inst{1}, Vitória de Moraes Simões Brito\inst{2}}
+
+
+\address{Centro Federal de Educação Tecnológica Celso Suckow da Fonseca - CEFET/RJ
+	\email{julia.pinho@aluno.cefet-rj.br}\inst{1}
+        \email{vitoria.brito@aluno.cefet-rj.br}\inst{2}
+}
+
+
+
+\begin{document} 
+	
+	\maketitle
+	
+	\begin{resumo} 
+		A mortalidade neonatal permanece como um dos principais desafios da saúde pública em escala global, realidade que também se reflete no estado do Rio de Janeiro. Dentre as estratégias mais eficazes para reduzir óbitos evitáveis nessa faixa etária, destaca-se a promoção do aleitamento materno, reconhecido por sua contribuição imunológica e nutricional. Este estudo teve como objetivo avaliar o impacto de três campanhas brasileiras de incentivo ao aleitamento, dentre elas: a Iniciativa Hospital Amigo da Criança (IHAC), os Bancos de Leite Humano (BLH) e o Método Canguru (MC), sobre a taxa de mortalidade neonatal no Rio de Janeiro a partir dos anos 2000. A metodologia baseou-se na modelagem de séries temporais estruturais bayesianas por meio do pacote CausalImpact, que permite estimar cenários contrafactuais e medir o efeito líquido das intervenções.
+        Os resultados indicaram uma queda sustentada da mortalidade neonatal após a implementação combinada das campanhas. Em análises isoladas, observou-se que o BLH foi a política com maior impacto estatístico, com uma redução média estimada de 9,4 óbitos por mês (p = 0,008), seguido pelo Método Canguru, com redução de 6,6 óbitos mensais (p = 0,097), e pela IHAC, com 2,6 óbitos a menos por mês (p = 0,055). Uma análise específica da IHAC no período de 2006 a 2008 revelou ainda uma redução relativa de 31\% na taxa de mortalidade neonatal nesse intervalo, com significância estatística (p = 0,025).
+        Tais evidências reforçam a relevância de políticas públicas integradas voltadas à promoção do aleitamento materno como estratégias eficazes, de conscientização pública e alto impacto na redução da mortalidade neonatal. A articulação entre diferentes iniciativas, especialmente quando contextualizada às realidades locais, mostra-se fundamental para ampliar a sobrevivência de recém-nascidos e devem ser priorizadas nas ferramentas de apoio à saúde infantil.
+
+        \end{resumo}
+	
+	\section{Introdução}
+	\label{sec_introducao}
+        A mortalidade neonatal, definida como o óbito de recém-nascidos com até 28 dias de vida, ainda é um grande desafio para a saúde pública e um reflexo das desigualdades sociais. Reduzir esse tipo de mortalidade é um dos principais objetivos das políticas públicas de saúde, especialmente em regiões com menor acesso a cuidados médicos de qualidade.
+        
+        Estratégias de incentivo à amamentação exclusiva nos primeiros meses de vida têm se mostrado altamente eficazes na proteção do recém-nascido. A \cite{who2025} estima que até 13\% das mortes infantis poderiam ser evitadas com a amamentação exclusiva até os seis meses. Além disso, estudos como o de Boccolini et al. (2013), envolvendo dados de 67 países, apontam que amamentar na primeira hora de vida reduz significativamente o risco de mortalidade neonatal.
+        
+        No Brasil, iniciativas como a Iniciativa Hospital Amigo da Criança (IHAC), o credenciamento de Bancos de Leite Humano (BLH) e o Método Canguru (MC) foram implementadas para promover práticas favoráveis ao aleitamento e ao cuidado neonatal. Este trabalho tem como objetivo analisar o impacto dessas campanhas sobre a taxa de mortalidade neonatal no estado do Rio de Janeiro.
+        
+        A análise foi realizada com base em uma base de dados contendo registros hospitalares mensais, incluindo informações sobre mortalidade neonatal e a participação das unidades de saúde nas campanhas IHAC, BLH e MC. Inicialmente, considerou-se o efeito conjunto das campanhas ao longo do tempo. Em seguida, analisou-se individualmente o impacto de cada uma. A abordagem metodológica utilizou o modelo de séries temporais estruturais bayesianos (via pacote \texttt{CausalImpact}), que permite comparar as trajetórias reais da mortalidade neonatal com cenários contrafactuais, estimando o efeito líquido das intervenções, sua significância estatística e a magnitude das variações ao longo do tempo.
+
+	
+	\section{Fundamentação Teórica}
+	\label{sec_fund_teorica}
+	
+	A compreensão da mortalidade neonatal exige uma abordagem que combine evidências clínicas e sociais. A literatura aponta diversos determinantes como fatores decisivos para a sobrevivência infantil nas primeiras semanas de vida, desde o cuidado perinatal até políticas de apoio à mãe e ao recém-nascido.
+    
+    Neste cenário, o aleitamento materno surge como uma das estratégias mais eficazes e acessíveis para reduzir a mortalidade neonatal e promover o desenvolvimento saudável nos primeiros anos de vida. Há consenso internacional de que o aleitamento materno é uma ação de melhor custo-benefício no contexto neonatal, sobretudo em países com maiores desigualdades de saúde. A proteção oferecida pelo leite materno contra infecções respiratórias, por exemplo, associada à sua capacidade de fortalecer o vínculo mãe-bebê e regular a fisiologia neonatal, é amplamente apoiada pela literatura científica.
+
+    A tese Statistical Modelling of Breastfeeding Data \cite{zhao2018statistical} avança nesse debate ao demonstrar, com base em dados observacionais e modelos estatísticos robustos, que a promoção do aleitamento materno está diretamente associada à redução da mortalidade neonatal. Além disso, o trabalho aponta os principais desafios estruturais e culturais que dificultam a adesão ao aleitamento, e propõe abordagens quantitativas interessantes para avaliar o impacto de campanhas públicas voltadas a essa prática.
+
+\subsection{Séries Temporais e Modelagem ARIMA}
+\label{sec_fund_teorica}
+A análise de séries temporais é uma metodologia estatística fundamental na avaliação de tendências e intervenções em políticas públicas de saúde. Por meio dela, é possível observar o comportamento de uma variável ao longo do tempo e identificar padrões sazonais ou estruturais. Com esses padrões, viabiliza estimar como essa variável evoluiria na ausência de uma intervenção. No contexto da mortalidade neonatal, as séries temporais possibilitam distinguir variações naturais de mudanças provocadas por políticas específicas, como campanhas pró-aleitamento materno.
+
+O modelo ARIMA (AutoRegressive Integrated Moving Average) de \cite{hyndman2018forecast}, destaca-se nesse tipo de análise por sua capacidade de capturar a dependência temporal da série, ajustar ruídos e prever o comportamento futuro da variável com base em seu histórico. O ARIMA combina componentes autorregressivos (AR), de diferenciação (I) e de média móvel (MA), permitindo decompor a série em tendências, sazonalidades e irregularidades. Nesta pesquisa, utilizou-se a função auto.arima() do pacote \texttt{forecast} da linguagem R, que ajusta automaticamente o melhor modelo com base em critérios de informação (Hyndman \& Athanasopoulos, 2018), para modelar a taxa mensal de mortalidade neonatal no Rio de Janeiro. Através dessa modelagem, foi possível gerar uma série contrafactual, um cenário projetando o que se esperaria para a mortalidade neonatal caso as campanhas de aleitamento não tivessem sido implementadas, e, a partir disso, calcular o impacto líquido das intervenções.
+
+Essa abordagem permitiu avaliar se, e em que magnitude, as políticas públicas voltadas ao apoio do aleitamento provocaram uma mudança estatisticamente significativa na trajetória da mortalidade neonatal no estado do Rio de Janeiro.
+
+\subsection{Impacto Biológico do Aleitamento na Sobrevivência Neonatal}
+\label{sec_fund_teorica}
+
+Do ponto de vista biológico, o aleitamento materno é considerado uma "vacina natural" nos primeiros meses de vida. Diversos estudos demonstram que a amamentação protege contra doenças infecciosas, em especial, pneumonia e diarreia, que são responsáveis por uma parcela expressiva dos óbitos neonatais. Segundo Victora et al. (2016), a amamentação exclusiva reduz em aproximadamente 50\% o risco de diarreia e em 30\% o risco de infecções respiratórias. Além disso, Bhutta et al. (2014) destacam que o início da amamentação na primeira hora de vida pode reduzir em até 22\% a mortalidade neonatal.
+
+Essas evidências estão em concordância com os resultados da tese de \cite{zhao2018statistical}, que afirma que bebês amamentados têm menor risco de mortalidade associada a infecções, sendo esse efeito ainda mais significativo em contextos de vulnerabilidade social. Tais dados fundamentam políticas públicas como a Iniciativa Hospital Amigo da Criança (IHAC), que promove o início precoce da amamentação nas primeiras horas após o parto, e os Bancos de Leite Humano (BLH), que viabilizam o aleitamento para recém-nascidos prematuros ou internados em unidades de terapia intensiva, que não podem ser amamentados diretamente pela mãe.
+
+Ao fortalecer a imunidade e reduzir a exposição a fontes externas de contaminação, o aleitamento materno atua como um mecanismo essencial de proteção nos primeiros dias de vida, exatamente o tempo coberto pela definição de mortalidade neonatal.
+
+\subsection{Barreiras à Amamentação: Evidências da Modelagem Estatística}
+\label{sec_fund_teorica}
+
+Apesar de seus comprovados benefícios, a prática do aleitamento exclusivo encontra obstáculos diversos, que vão desde aspectos médicos e institucionais até barreiras culturais e sociais. A tese Statistical Modelling of Breastfeeding Data aprofunda esse debate ao demonstrar, com base em análises estatísticas estratificadas, que certos fatores obstétricos e demográficos estão diretamente associados à redução das taxas de amamentação.
+
+O tipo de parto, por exemplo, tem papel decisivo: cesáreas eletivas estão associadas a uma redução de 47\% na chance de amamentação exclusiva precoce, devido ao atraso no contato pele a pele, aos efeitos da anestesia e à interferência nos reflexos de sucção do recém-nascido. Outro fator relevante, identificado de forma contraintuitiva em alguns contextos, é a escolaridade materna. Na China, mães com maior nível de instrução apresentaram até 10\% menos adesão à amamentação exclusiva, influenciadas por mitos sociais sobre estética corporal ou pela valorização de fórmulas infantis industrializadas. 
+
+Além disso, o retorno precoce ao trabalho, identificado como fator de cessação do aleitamento em diversos estudos longitudinais, evidencia a importância de políticas como a ampliação da licença-maternidade.
+Esses achados indicam que campanhas pró-aleitamento precisam ir além da divulgação de informações e atuar diretamente sobre os contextos que dificultam a prática da amamentação. Isso inclui a criação de normativas que desestimulem cesáreas desnecessárias, a produção de campanhas educativas adaptadas ao perfil social das mães, e a garantia de condições institucionais para que a amamentação seja viável, inclusive para mulheres em situação de trabalho formal.
+
+\subsection{Contextualização dos Dados Utilizados}
+\label{sec_fund_teorica}
+Para operacionalizar a análise proposta neste estudo, foi utilizado um recorte específico de dados referentes ao estado do Rio de Janeiro, filtrado a partir de uma base nacional contendo indicadores mensais de mortalidade neonatal. Ao focar em um contexto geograficamente definido, é possível avaliar com maior precisão os efeitos locais das campanhas, considerando as especificidades culturais, institucionais e demográficas da região.
+
+A filtragem considerou os registros de óbitos neonatais ocorridos entre os anos de 2000 e 2020, permitindo a construção de uma série temporal contínua, com periodicidade mensal. A variável de interesse, a taxa de mortalidade neonatal por nascidos vivos, foi agregada por ano e mês, sendo posteriormente transformada em uma série temporal para análise preditiva. Essa abordagem possibilita a aplicação dos modelos estatísticos descritos anteriormente, e permite avaliar com maior nitidez a trajetória da mortalidade neonatal fluminense no período anterior e posterior à intensificação das campanhas pró-aleitamento.
+
+\subsection{Modelagem Estatística para Avaliação de Impacto}
+\label{sec_fund_teorica}
+
+\cite{zhao2018statistical} propõe o uso de modelos mistos generalizados com covariáveis temporais (GLMMs), capazes de incorporar dinâmicas como retorno ao trabalho e introdução precoce de alimentos. Também recomenda o uso de modelos de duas partes para lidar com o excesso de zeros (mães que nunca amamentaram). Essas abordagens reduzem o viés estatístico e ampliam a robustez das inferências sobre políticas públicas.
+
+Inspirado nessas técnicas, o presente estudo aplicou também o pacote \texttt{CausalImpact} para avaliar o impacto das campanhas pró-aleitamento sobre a mortalidade neonatal. Ao comparar grupos de hospitais que aderiram à campanha IHAC com um grupo controle de hospitais não credenciados a nenhuma iniciativa (IHAC, BLH ou Método Canguru), foi possível estimar o efeito causal da intervenção.
+
+A análise com \texttt{CausalImpact} indicou que, durante os 24 meses posteriores à implementação da campanha IHAC, a taxa de mortalidade neonatal nos hospitais tratados foi, em média, 19,05 por mil nascidos vivos, enquanto a expectativa sem intervenção era de 28,54. A diferença estimada de -9,49 óbitos/mês (intervalo de confiança 95\%: [-18,56; -0,30]) representa uma redução relativa de 31\%, estatisticamente significativa (p = 0.025). O gráfico cumulativo da figura 1 gerado pelo modelo mostra uma tendência contínua de redução ao longo dos dois anos pós-intervenção, reforçando a efetividade da campanha como política pública.
+
+\begin{figure}[!ht]
+ \centering
+ \includegraphics[width=0.9\textwidth]{figures/plot.png}
+ \caption{Modelagem Estatística para Avaliação de Impacto}
+ \label{gráfico IHAC}
+\end{figure}	
+
+A tabela 1 sumariza os principais critérios estatísticos do modelo. A redução absoluta média de 9,49 óbitos mensais corresponde a uma diferença acumulada de aproximadamente 228 mortes evitadas no período analisado. O intervalo de confiança e o valor-p reforçam a robustez da inferência causal, e a magnitude do impacto destaca o potencial transformador de políticas públicas de incentivo ao aleitamento materno quando implementadas de forma estruturada em ambientes hospitalares.
+        \begin{table}[!ht]
+	\centering
+	\caption{Indicadores estatísticos da efetividade da IHAC na redução da mortalidade neonatal}
+	\begin{tabular}{L{5cm} R{8cm}}
+		\toprule
+		\textbf{Critério} & \textbf{Resultado / Interpretação} \\
+		\midrule
+		Impacto absoluto médio & --9,49 óbitos/mês (redução mensal após intervenção) \\
+		Intervalo de confiança (95\%) & [--18,56 ; --0,30] (estatisticamente significativo) \\
+		Impacto percentual estimado & --31\% (redução proporcional na mortalidade neonatal) \\
+		Valor-$p$ & 0{,}025 (nível de significância de 5\%) \\
+		Diferença acumulada estimada & --227,81 óbitos (ao longo de 24 meses) \\
+		\bottomrule
+	\end{tabular}
+	\label{tab:impacto_ihac}
+        \end{table}
+
+	\section{Trabalhos relacionados}
+	\label{sec_trab_relacionados}
+
+    Diversos estudos publicados em periódicos internacionais e nacionais oferecem uma base sólida para compreender os impactos das campanhas de incentivo ao aleitamento materno sobre a mortalidade neonatal. Esses trabalhos fornecem tanto evidências empíricas quanto modelos analíticos que auxiliam na formulação de políticas públicas de saúde materno-infantil. Nesta seção, discutem-se os principais achados da literatura científica que sustentam teoricamente a proposta e os resultados do atual artigo.
+
+\subsection{Impacto do Aleitamento na Mortalidade Neonatal}
+\label{sec_trabs_relacionados}
+
+Estudos populacionais vêm demonstrando que o início precoce da amamentação, especialmente na primeira hora de vida, está fortemente associado à redução da mortalidade neonatal. Boccolini et al. (2013), ao analisarem dados de 67 países, observaram que a baixa prevalência de aleitamento nas primeiras horas de vida está associada a taxas de mortalidade neonatal até 24\% maiores. A correlação negativa entre aleitamento imediato e mortalidade neonatal foi estatisticamente significativa (Spearman Rho = –0,245; p = 0,046), indicando que estratégias de promoção da amamentação podem gerar efeitos significativos sobre os indicadores de saúde neonatal.
+
+De forma complementar, \cite{smith2017} realizaram uma meta-análise com mais de 136 mil nascimentos e constataram que iniciar a amamentação após 1 hora do nascimento aumenta o risco de mortalidade neonatal em até 33\%, chegando a mais que dobrar o risco quando iniciada após 24 horas (OR = 2,92; IC95\%: 1,73–4,91). Esses dados confirmam a importância do aleitamento precoce como fator de proteção biológica, especialmente em condições de alta vulnerabilidade.
+
+\subsection{Avaliação de Políticas Públicas}
+\label{sec_trabs_relacionados}
+
+No Brasil, a Iniciativa Hospital Amigo da Criança (IHAC) tem sido uma das principais estratégias institucionais para a promoção do aleitamento. \cite{coutinho2005} realizaram uma análise de custo-efetividade da IHAC e concluíram que a adesão dos hospitais à iniciativa aumentou a prevalência de aleitamento exclusivo e reduziu significativamente a mortalidade infantil tardia, sobretudo por causas infecciosas. Os autores defendem que a IHAC é uma política com forte retorno epidemiológico e econômico.
+
+Na mesma linha, \cite{venancio2008} mostraram que hospitais IHAC apresentaram maior proporção de aleitamento nas primeiras horas de vida e taxas mais baixas de morbimortalidade neonatal em relação a hospitais não credenciados. Esses resultados validam a efetividade da IHAC como instrumento de política pública voltada à redução de desigualdades em saúde infantil.
+
+Recém-nascidos prematuros são particularmente vulneráveis à mortalidade neonatal, e o aleitamento materno representa um fator de proteção ainda mais crítico nesse grupo. \cite{brito2024}, em estudo realizado com neonatos de baixo peso em uma maternidade de referência no Rio de Janeiro, demonstraram que o Método Canguru aumentou a chance de aleitamento exclusivo na alta hospitalar em mais de 8 vezes (65\% vs. 8\%) e reduziu o tempo de internação em 19\% (IDR = 0,81; IC95\%: 0,76–0,86). Os autores concluem que o contato pele a pele e o apoio ao aleitamento devem ser pilares nas unidades neonatais.
+
+\subsection{Início Precoce da Amamentação e Sobrevivência}
+\label{sec_trabs_relacionados}
+
+Estudos conduzidos em países como Índia e Gana reforçam a relação entre aleitamento precoce e sobrevida neonatal. \cite{debes2013}, ao revisarem estudos realizados na Ásia e África, relataram que não amamentar na primeira hora de vida aumenta em até três vezes o risco de morte neonatal. Em países com taxas elevadas de mortalidade, a amamentação imediata se mostrou uma das intervenções mais eficazes para prevenir mortes por infecções respiratórias e gastrointestinais.
+
+Essas evidências internacionais corroboram o cenário brasileiro, mais especificamente do estado do Rio de Janeiro, e justificam a priorização de políticas de incentivo ao aleitamento nas primeiras horas e dias de vida.
+
+\subsection{Integração com o Estudo Atual}
+\label{sec_trabs_relacionados}
+
+Os trabalhos apresentados consolidam o aleitamento materno como eixo central de políticas de saúde infantil. O presente estudo procura contribuir ao demonstrar, com base em análise de séries temporais e inferência causal, que a implementação da campanha IHAC no estado do Rio de Janeiro esteve associada a uma redução estatisticamente significativa na mortalidade neonatal. Esse achado reforça, em âmbito regional, os resultados encontrados pela literatura internacional e nacional, indicando que o fortalecimento das ações de incentivo à amamentação deve permanecer como prioridade nas estratégias de saúde pública.
+
+	
+	\section{Método}
+	\label{sec_metodo}
+
+    \subsection{Tipo de Pesquisa}
+\label{sec_metodologia}
+
+Este trabalho caracteriza-se como uma pesquisa quantitativa, aplicada e explicativa, com delineamento quase-experimental e abordagem em séries temporais. O foco está na mensuração de efeitos causais de intervenções reais — as campanhas de aleitamento — sobre um indicador de saúde pública.
+
+ \subsection{ Coleta e Tratamento dos Dados}
+\label{sec_metodologia}
+
+O conjunto \texttt{dados\_rj.csv} foi utilizado como base empírica. Ele contém registros mensais de mortalidade neonatal entre 2000 e 2023 por hospital, bem como variáveis geográficas e de credenciamento nas campanhas IHAC, BLH e MC. Os dados foram:
+\begin{itemize}
+    \item Filtrados por região (estado do RJ);
+    \item Agregados por ano e mês, formando séries temporais;
+    \item Estruturados em objetos \texttt{zoo} ou \texttt{ts} com frequência mensal (12).
+\end{itemize}
+
+\subsection{ Técnica de Análise}
+\label{sec_metodologia}
+
+Para a avaliação do impacto das campanhas, foi utilizado o pacote \texttt{CausalImpact} do R, que se baseia em modelos estruturais bayesianos. Este método permite inferir o que teria ocorrido com a taxa de mortalidade neonatal na ausência da intervenção, estimando:
+\begin{itemize}
+    \item Série contrafactual esperada;
+    \item Diferença entre a série real e contrafactual;
+    \item Intervalo de confiança e valor-p (probabilidade de efeito não ser aleatório).
+\end{itemize}
+
+Essa abordagem é adequada para dados observacionais, em que o sorteio aleatório não é viável, como no caso de políticas públicas de saúde.
+
+De forma complementar, foi empregado o modelo ARIMA, por meio da função \texttt{auto.arima()} do pacote \texttt{forecast}, para a modelagem univariada da série histórica de mortalidade neonatal. O ARIMA é capaz de capturar dependências temporais e gerar projeções com base apenas nos dados anteriores à intervenção. A comparação entre os valores reais e os valores previstos pelo ARIMA também foi utilizada para estimar o efeito líquido das campanhas, funcionando como uma validação independente da abordagem bayesiana.
+
+\subsection{Justificativa Metodológica}
+\label{sec_metodologia}
+
+O uso de inferência causal via séries temporais é respaldado por autores como \cite{brodersen2015causalimpact} em Inferring causal impact using Bayesian structural time-series models, e por evidências recentes sobre o impacto do aleitamento. O artigo de \cite{boccolini2013} publicado na Elsevier, por exemplo, mostra que países com menor prevalência de amamentação precoce apresentam taxas 24\% mais altas de mortalidade neonatal, confirmando a relevância internacional do problema estudado.
+
+A aplicação de recortes analíticos (2006–2008 e 2013–2023) seguiu a lógica de isolamento de efeitos imediatos e sustentados, fortalecendo a validade interna do estudo.
+
+\subsection{Apoio Computacional com Inteligência Artificial}
+\label{sec_metodologia}
+
+Durante o desenvolvimento da etapa metodológica, especialmente na aplicação dos modelos de séries temporais (ARIMA e CausalImpact), enfrentamos algumas dificuldades na estruturação dos dados, escolha dos parâmetros e interpretação estatística dos resultados. Para mitigar essas limitações e ampliar a compreensão das ferramentas, utilizamos sistemas de Inteligência Artificial generativa, como o ChatGPT (OpenAI) e o DeepSeek.
+
+Essas ferramentas forneceram explicações detalhadas sobre conceitos técnicos, auxiliaram na construção de scripts em R e contribuíram para a organização textual dos achados metodológicos. Importa ressaltar que a IA foi utilizada como apoio complementar e não substituiu a análise crítica realizados pelas autoras. Todo o processo de análise, validação dos resultados e redação final foi supervisionado e conduzido de forma autônoma, a fim de garantir a integridade e originalidade do trabalho acadêmico.
+
+O uso responsável da IA permitiu superar barreiras técnicas iniciais, como a curva de aprendizado, proporcionando maior confiança na implementação dos modelos estatísticos e na interpretação dos seus efeitos sobre a mortalidade neonatal.
+
+	
+	\section{Avaliação experimental}
+	\label{sec_aval_exp}
+	
+Essa seção tem como objetivo descrever os resultados empíricos obtidos a partir da aplicação de modelos de inferência causal sobre a taxa de mortalidade neonatal em hospitais do estado do Rio de Janeiro, com foco específico no impacto das campanhas de incentivo ao aleitamento materno: IHAC, BLH e MC.
+
+
+\subsection{Design Experimental}
+\label{sec_aval_exp}
+	
+A avaliação foi estruturada com base em dois tipos de comparação:
+
+\begin{itemize}
+    \item \textbf{Tratamento vs. Controle}: comparação entre hospitais com campanhas ativas e hospitais sem campanhas ao longo do período observado (2000–2023);
+    \item \textbf{Campanhas Isoladas}: avaliação do efeito de cada campanha individualmente (IHAC, BLH, MC) sobre a taxa de mortalidade neonatal.
+\end{itemize}
+
+Para cada análise, foram construídas séries temporais mensais com agregações da mortalidade neonatal por grupo,de modo a viabilizar a aplicação de métodos de inferência contrafactual.
+
+\subsection{Resultados Empíricos}
+\label{sec_aval_exp}
+Antes de analisar individualmente cada campanha, foi avaliado o impacto conjunto das iniciativas de incentivo ao aleitamento (IHAC, BLH e MC) sobre a mortalidade neonatal. O gráfico da Figura 2, gerado com o modelo CausalImpact, mostra a série temporal observada (linha preta) em comparação com a projeção contrafactual (faixa azul). A diferença sustentada entre essas curvas ao longo dos anos pós-intervenção revela uma tendência de queda na mortalidade neonatal atribuível às campanhas. Embora tenha variabilidade natural, a maior parte da linha observada permanece abaixo da zona de expectativa contrafactual, indicando um efeito consistente e contínuo ao longo do tempo. Essa análise reforça a hipótese de que o efeito combinado das campanhas é estatisticamente relevante e que intervenções coordenadas podem produzir benefícios duradouros para a saúde neonatal.
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/impacto-das-campanhas.jpeg}
+  \caption{Impacto das Campanhas Sobre a Taxa de Mortalidade Neonatal}
+  \label{fig:impacto-campanhas}
+\end{figure}
+
+\subsection{Comparação entre campanhas (2000–2023)}
+\label{sec_aval_exp}
+
+Os dados a seguir foram visualizados no gráfico de barras com intervalo de confiança e anotações dos valores-p (Figura 3). Para a interpretação do gráfico, consideremos as barras azuis como a redução média estimada na mortalidade neonatal atribuída à campanha, as barras pretas representam o intervalo de confiança de 95\% para essa redução e a linha pontilhada em 0 significa nenhum impacto. Já o valor-p diz o quão improvável é o resultado caso não haja efeito real, ou seja, quanto menor o valor-p, maior a confiança no impacto observado. 
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/Redução.png}
+  \caption{Comparação do Impacto das Campanhas}
+  \label{fig:impacto-campanhas}
+\end{figure}
+
+Os resultados revelam que a campanha dos Bancos de Leite Humano (BLH) apresentou a maior redução média, com aproximadamente 9,4 óbitos evitados por mês (p = 0,008), evidenciando impacto estatisticamente significativo. A campanha da IHAC também demonstrou efeito promissor, com redução estimada de 2,6 óbitos mensais, embora com valor-p de 0,055, próximo ao limiar de significância (5\%). Já o Método Canguru apresentou impacto médio de 6,6 óbitos evitados por mês, mas com maior incerteza (p = 0,097), sugerindo um possível efeito positivo, porém com menor robustez estatística. Esses resultados indicam que campanhas com foco direto em ações estruturadas de apoio à amamentação, como os BLHs, tendem a apresentar efeitos mais consistentes e mensuráveis na redução da mortalidade neonatal.
+
+A Tabela 2 sintetiza os efeitos estimados das campanhas sobre a mortalidade neonatal. Nota-se que, apesar de todas apontarem para reduções médias mensais, apenas o BLH apresentou impacto estatisticamente robusto. A IHAC obteve efeito mais discreto, com significância limítrofe, enquanto o MC, embora promissor, não atingiu o nível estatístico convencional. Esses resultados corroboram a análise gráfica, sugerindo maior efetividade das ações centradas na estruturação de serviços especializados em aleitamento, como os Bancos de Leite Humano.
+
+
+
+\begin{table}[!ht]
+\centering
+\caption{Comparação do impacto estimado das campanhas sobre a mortalidade neonatal}
+\label{tab:impacto_campanhas}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Campanha} & \textbf{Redução Média Estimada} & \textbf{Valor-p} & \textbf{Significância} \\
+\midrule
+IHAC & –2{,}6 óbitos/mês (–14\%) & 0{,}055 & Marginal \\
+BLH & –9{,}4 óbitos/mês (–36\%) & 0{,}008 & Significativo \\
+MC   & –6{,}6 óbitos/mês (–34\%) & 0{,}097 & Não significativa \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\label{sec_aval_exp}
+
+
+
+
+
+	
+	\section{Conclusão}
+	\label{sec_conclusao}
+	
+	Este estudo teve como objetivo principal avaliar o impacto de políticas públicas voltadas à promoção do aleitamento materno, especificamente as campanhas IHAC, BLH e Método Canguru, sobre a mortalidade neonatal no estado do Rio de Janeiro, ao longo das duas últimas décadas. A partir da aplicação de modelos estatísticos, como o ARIMA e o CausalImpact, baseados em séries temporais e inferência bayesiana, foi possível estimar os efeitos contrafactuais e mensurar o impacto líquido das intervenções.
+
+Os resultados demonstraram que as campanhas, de modo geral, foram eficazes na redução da mortalidade neonatal, com destaque para os Bancos de Leite Humano (BLH), cuja redução média mensal de 9,4 óbitos apresentou significância estatística robusta (p = 0,008). A campanha da Iniciativa Hospital Amigo da Criança (IHAC) também mostrou resultados promissores, com uma redução estimada de 2,6 óbitos por mês, com significância marginal (p = 0,055), enquanto o Método Canguru apresentou impacto médio de 6,6 óbitos mensais, embora sem significância estatística convencional (p = 0,097).
+
+Esses achados reforçam a literatura científica sobre os benefícios do aleitamento materno precoce como estratégia essencial de sobrevivência neonatal. A integração entre diferentes campanhas parece produzir efeitos muito positivos quando implementada de forma articulada e contínua, especialmente em contextos hospitalares. Além disso, a modelagem estatística utilizada demonstrou-se uma ferramenta valiosa para a avaliação de impacto em políticas públicas, sobretudo em situações onde o delineamento experimental não é viável.
+
+Do ponto de vista metodológico, o uso combinado do modelo ARIMA e do pacote CausalImpact possibilitou uma validação cruzada dos resultados, aumentando a confiabilidade das inferências. A modelagem contrafactual permitiu não apenas identificar tendências de redução, mas quantificar com precisão o número de óbitos evitados atribuíveis a cada intervenção.
+
+As contribuições deste estudo são múltiplas: em primeiro lugar, fornece evidência empírica de que intervenções voltadas ao incentivo do aleitamento materno impactam positivamente a saúde neonatal. Em segundo lugar, propõe uma abordagem metodológica replicável, que pode ser aplicada a outras regiões e indicadores de saúde pública. Por fim, destaca a importância da continuidade e do fortalecimento dessas campanhas como prioridade nas agendas de saúde infantil.
+
+Para trabalhos futuros, sugere-se a inclusão de covariáveis contextuais nos modelos, como escolaridade materna, tipo de parto e acesso a cuidados pré-natais — além da utilização de métodos mistos que integrem dados qualitativos, de modo a captar percepções e barreiras culturais à amamentação. Investigações comparativas entre estados, bem como análises do custo-efetividade das campanhas, também se apresentam como caminhos relevantes de aprofundamento.
+
+Em síntese, este trabalho reforça a centralidade do aleitamento materno como eixo estruturante de políticas públicas voltadas à saúde neonatal e destaca o papel das evidências estatísticas na formulação e monitoramento de ações governamentais efetivas.
+	
+	\section*{Agradecimentos}
+	Agradecemos ao professor Eduardo Ogasawara pela orientação contínua e pelas contribuições fundamentais ao longo do desenvolvimento deste estudo.
+	
+    \bibliographystyle{apalike}
+	\bibliography{references}
+	
+\end{document}
