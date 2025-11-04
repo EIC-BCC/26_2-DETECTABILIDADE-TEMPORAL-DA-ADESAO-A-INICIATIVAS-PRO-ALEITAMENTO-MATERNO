@@ -1,0 +1,320 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+```{r}
+library(daltoolbox)
+library(harbinger) 
+library(ggplot2)
+library(dplyr)
+library(zoo)
+library(patchwork)
+
+```
+
+# Uso Prático
+
+### Fun - CriaDataset
+
+```{r}
+cria_dataset <- function(df, cnes){
+  # escolhe hospital
+  data1 <- df[dados$CODE_CNES == cnes, ]
+  # tira registros antes de 2006
+  data1<- data1[as.Date(data1$data) >= '2006-01-01',]
+
+  # cria dataset
+  #dataset <- data1[, c("data", "NU_DEATH_NEO_ALL", "MORTALITY_NEO_ALL")]
+  dataset <- data1[, c("data", "MORTALITY_NEO_ALL")]
+  
+  dataset$event <- FALSE
+  dataset$campanha <- NA
+  
+  # marca campanha
+  mes_BLH <- format(as.Date(data1$cred_BLH), "%Y-%m")
+  mes_IHAC <- format(as.Date(data1$cred_IHAC), "%Y-%m")
+  mes_MC <- format(as.Date(data1$cred_MC), "%Y-%m")
+  mes_dataset <- format(dataset$data, "%Y-%m")
+    
+  dataset$event[mes_dataset == mes_BLH] <- TRUE
+  dataset$campanha[mes_dataset == mes_BLH] <- 'BLH'
+  
+  dataset$event[mes_dataset == mes_IHAC] <- TRUE
+  dataset$campanha[mes_dataset == mes_IHAC] <- 'IHAC'
+  
+  dataset$event[mes_dataset == mes_MC] <- TRUE
+  dataset$campanha[mes_dataset == mes_MC] <- 'MC'
+  
+  return(dataset)
+}
+```
+
+### Fun - ChangePoint
+
+```{r}
+# CRIA PLOT HARBINGER
+analisa_eventos <- function(df, model = harbinger(), col, subt=""){
+
+  model <- fit(model, df[[col]])
+  detection <- harbinger::detect(model, df[[col]])
+  
+  plot <- har_plot(model, df[[col]], detection, df$event, idx=df$data)+ 
+    ggtitle(col, subtitle = subt)+
+    geom_vline(
+      data = df[df$event == TRUE, ],
+      aes(xintercept = data),
+      color = "blue",
+      linewidth = 0.4
+    )
+  
+  return(list(plot = plot, detection = detection))
+}
+```
+
+### Fun - Evaluation
+
+```{r}
+eval <- function(detection, df, k = 12, desc=""){
+  evaluation <- evaluate(har_eval_soft(k), detection$event, df$event)
+  #print(desc)
+  #print(evaluation$confMatrix)
+  print(evaluation$TPs)
+  return(evaluation)
+}
+```
+
+### Fun - MédiaMóvel
+
+```{r}
+media_movel<- function(d1, k=6){
+  
+  mm_d1 <- d1 %>%
+      mutate(
+        MORTALITY_NEO_ALL = rollmean(MORTALITY_NEO_ALL, k = k, fill = 'extend', align = "right")
+      )
+  
+  return(mm_d1)
+}
+```
+
+### Fun - Save
+
+```{r}
+  # SAVE
+  fsave <- function(plot, c, w=14, h=7){
+    ggsave(
+      filename = paste0("plots/",c, ".png"),
+      plot = plot,
+      width = w,
+      height = h,
+      dpi = 300
+    )
+  }
+  
+```
+
+## Criação dos Dataset
+
+```{r}
+dados <- dados_rj[!is.na(dados_rj$cred_IHAC) 
+                     | !is.na(dados_rj$cred_BLH) 
+                     | !is.na(dados_rj$cred_MC), ]
+#dados$MORTALITY_NEO_ALL[is.na(dados$MORTALITY_NEO_ALL)] <- 0
+dados$data <- as.Date(paste(dados$YEAR, dados$MONTH, "01", sep = "-"))
+
+```
+
+Apenas Registros com Campanhas
+
+Teste apenas com 1 hospital ( CODE_CNES == '0012505' )
+
+Criação do dataset ( data, MORTALITY_NEO_ALL, event )
+
+event == TRUE no mês do início da campanha
+
+Início da série em 2006
+
+```{r}
+CNES <- unique(dados$CODE_CNES)
+```
+
+```{r}
+models <- list(
+  #hcp_amoc  = hcp_amoc(),
+  hcp_binseg = hcp_binseg(Q=20),
+  hcp_cf_arima = hcp_cf_arima(),
+  hcp_cf_ets   = hcp_cf_ets(),
+  hcp_cf_lr    = hcp_cf_lr(),
+  #hcp_chow     = hcp_chow(),
+  hcp_garch    = hcp_garch(),
+  hcp_gft      = hcp_gft(),
+  hcp_pelt     = hcp_pelt(),
+  hcp_scp      = hcp_scp()
+)
+```
+
+### Lista de Datasets
+
+```{r}
+# CRIA LISTA COM DATASETS DE CADA CNES
+dataset_list <- lapply(CNES, function(c) cria_dataset(dados, c))
+names(dataset_list) <- CNES
+
+# TRIM de NA
+dataset_list <- lapply(dataset_list, function(d) {
+  x <- d$MORTALITY_NEO_ALL
+  first <- which(!is.na(x))[1]
+  last <- tail(which(!is.na(x)), 1)
+  d[first:last, ]
+})
+
+# REMOVE SEM EVENTOS NO INTERVALO
+dataset_list <- Filter(function(d) {any(d$event)}, dataset_list)
+
+# TROCA NA POR 0
+dataset_list <- lapply(dataset_list, function(d) {
+  d$MORTALITY_NEO_ALL[is.na(d$MORTALITY_NEO_ALL)] <- 0
+  d
+  })
+
+```
+
+```{r}
+# CASO ESPECIAL 2269880
+dataset_list[["2269880"]] <- dataset_list[["2269880"]] |>
+  dplyr::filter(data >= as.Date("2010-07-01"))
+```
+
+```{r}
+# CASO ESPECIAL 2270609
+dataset_list[["2270609"]] <- dataset_list[["2270609"]] |>
+  dplyr::filter(data >= as.Date("2008-01-01"))
+```
+
+```{r}
+# CASO ESPECIAL 5717256
+dataset_list[["5717256"]] <- dataset_list[["5717256"]] |>
+  dplyr::filter(data <= as.Date("2020-02-01"))
+```
+
+```{r}
+mmset_list <- lapply(dataset_list, function(d) media_movel(d, k=12))
+
+CNES <- names(mmset_list)
+```
+
+```{r}
+d <- dataset_list[["5717256"]]
+m <- mmset_list[["6518893"]]
+```
+
+# T1
+
+```{r}
+
+for (c in CNES){
+  #d1 <- dataset_list[[c]]
+  
+  # MÉDIA MÓVEL 
+  #mm_d1 <- media_movel(d1, k=6)
+  mm_d1 <- mmset_list[[c]]
+  
+  plots_list <- list()
+  for (model_name in names(models)) {
+    model <- models[[model_name]]
+    #print(model_name)
+    # APLICAÇÃO MODELO
+    res <- analisa_eventos(mm_d1,
+                            model,
+                            'MORTALITY_NEO_ALL',
+                            paste0(model_name))
+    plot <- res$plot
+    
+    plot <- plot + theme(
+      plot.title = element_blank(),
+      axis.text.y = element_blank(),
+      axis.ticks.y = element_blank()
+    )
+    
+    plots_list[[model_name]] <- plot
+  }# FIM for MODELO
+  
+  # PLOT COMBINADO
+  combined_plot <- wrap_plots(plots_list, ncol = 4, nrow = 2) +
+    plot_annotation(title = c)
+  
+  print(combined_plot)
+  
+  #fsave(combined_plot, c)
+} 
+```
+
+# T2
+
+```{r}
+# Fuzzy Ensemble ( Não usado )
+all_models = har_ensemble(hcp_binseg(Q=20),
+                            hcp_cf_arima(),
+                            hcp_cf_ets(),
+                            hcp_cf_lr(),
+                            hcp_garch(),
+                            hcp_gft(),
+                            hcp_pelt(),
+                            hcp_scp())
+```
+
+```{r}
+eval_results <- list()
+for (c in CNES){
+
+  # MÉDIA MÓVEL 
+  mm_d1 <- mmset_list[[c]]
+  
+  plots_list <- list()
+  eval_results[[c]] <- list()
+  
+  print(c)
+  
+  for (model_name in names(models)) {
+    model <- models[[model_name]]
+    
+    res <- tryCatch({
+      analisa_eventos(mm_d1, model, 'MORTALITY_NEO_ALL', model_name)
+    }, error = function(e) {
+      if (grepl("tsp|mas|zero-length", e$message) && model_name == "hcp_cf_arima") {
+        message("⚠️ Erro em ARIMA (", c, "), ajustando sw_size...")
+        model_alt <- hcp_cf_arima(sw_size = min(12, floor(nrow(mm_d1)/2)))
+        tryCatch({
+          analisa_eventos(mm_d1, model_alt, 'MORTALITY_NEO_ALL', paste0(model_name, "_retry"))
+        }, error = function(e2) {
+          message("❌ Falhou novamente (ARIMA ajustado): ", e2$message)
+          return(NULL)
+        })
+      } else {
+        message("❌ Erro com modelo ", model_name, " no CNES ", c, ": ", e$message)
+        return(NULL)
+      }
+    })
+    
+    if (!is.null(res)) {
+      plot <- res$plot +
+        theme(plot.title = element_blank(), # titulo de cada plot
+              #axis.text.y = element_blank(), # num em y
+              axis.ticks.y = element_blank()) # tick em y
+      plots_list[[model_name]] <- plot
+    }
+    
+    evaluation <- eval(res$detection, mm_d1, k=12,  paste(c, model_name))
+    eval_results[[c]][[model_name]] <- evaluation
+  }# FIM for MODELO
+  
+  # PLOT COMBINADO
+  combined_plot <- wrap_plots(plots_list, ncol = 4, nrow = 2) +
+    plot_annotation(title = c)
+  
+  print(combined_plot)
+  print("======================")
+  #fsave(combined_plot,c)
+} 
+```
