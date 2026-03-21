@@ -1,0 +1,202 @@
+\documentclass[runningheads]{llncs}
+
+\usepackage{amssymb}
+\usepackage[english,brazil]{babel} 
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\setcounter{tocdepth}{3}
+\usepackage{graphicx}
+\usepackage{tabularx} 
+\usepackage{makecell}
+\usepackage{url}
+\usepackage{adjustbox}
+\usepackage{array}
+\usepackage{bibentry}
+\usepackage{epigraph}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage[square,comma,numbers,sort&compress]{natbib}
+
+\renewcommand{\bibsection}{\section*{Referências}}
+
+\newcolumntype{L}[1]{>{\raggedright\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
+\newcolumntype{C}[1]{>{\centering\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
+\newcommand{\scell}[2][c]{\begin{tabular}[#1]{@{}l@{}}#2\end{tabular}}
+\newcommand*\rot{\multicolumn{1}{R{90}{0em}}}
+
+\newcommand{\tab}{\hspace*{5mm}}
+
+\newcommand{\cspan}[1]{\multicolumn{2}{l}{{\hspace*{5mm}} \begin{tabular}{@{}l@{}} #1\end{tabular}}}
+
+\graphicspath{{./figures/}}
+
+\newcommand{\forceindent}{\leavevmode{\parindent=1em\indent}}
+
+\begin{document}
+\author{Discente 1 \\ Discente 2 \\ Discente 3}
+\authorrunning{Discente et al.}
+\institute{CEFET/RJ}
+
+\date{}
+
+\title{Trabalho de Metodologia Científica\\ Revisão Sistemática}
+\titlerunning{Revisão sistemática}
+
+	
+{\def\addcontentsline#1#2#3{}\maketitle}
+	
+\renewcommand{\abstractname}
+    
+\begin{abstract}
+Este roteiro apresenta diretrizes para a elaboração de uma revisão sistemática utilizando a metodologia PRISMA. A revisão deve ser planejada desde o início da coleta de dados, garantindo transparência, reprodutibilidade e rigor científico na condução da pesquisa.  
+
+A formulação da pergunta de pesquisa orienta todas as etapas do estudo e deve ser clara e bem estruturada. O uso de modelos, como PICO, auxilia na delimitação do problema investigado. A seleção das bases de dados deve ser compatível com o escopo da pesquisa, permitindo a identificação dos estudos mais relevantes. A definição de palavras-chave e operadores booleanos deve ser criteriosa para garantir uma busca abrangente e sistemática.  
+
+Os critérios de inclusão e exclusão devem ser definidos e justificados com precisão. A aplicação dos critérios deve ser documentada detalhadamente para assegurar a reprodutibilidade do estudo. O uso de um protocolo de extração de dados contribui para a organização das informações e reduz a possibilidade de omissões. O suporte de ferramentas como gerenciadores de referências e softwares de revisão sistemática pode facilitar a análise e triagem dos estudos.  
+
+A revisão sistemática deve apresentar um encadeamento lógico entre suas seções, garantindo coesão argumentativa. A metodologia PRISMA abrange desde a formulação da pergunta de pesquisa até a síntese dos resultados e a avaliação da qualidade metodológica dos estudos incluídos. A síntese pode ser conduzida por meio de uma análise narrativa ou quantitativa (meta-análise), dependendo da natureza dos dados extraídos.  
+
+A escrita acadêmica deve ser clara, precisa e devidamente referenciada, assegurando a correta atribuição de créditos às fontes utilizadas. O respeito às diretrizes éticas da pesquisa científica evita plágio e fortalece a credibilidade do estudo. Além disso, é necessário discutir possíveis ameaças à validade da revisão, como viés de publicação, limitações nos métodos dos estudos analisados e restrições na busca de artigos.  
+
+Por fim, a revisão sistemática deve contribuir para a área estudada, identificando lacunas no conhecimento e indicando possíveis direções para pesquisas futuras.  
+\end{abstract}	
+
+\section{Introdução}
+\label{sec_introducao}
+
+A revisão sistemática é um método para sintetizar o conhecimento disponível em uma área específica por meio de uma busca estruturada, seleção criteriosa e análise rigorosa dos estudos publicados. Diferente de revisões narrativas ou scoping reviews, que possuem caráter exploratório, a revisão sistemática segue um protocolo definido para minimizar vieses e garantir a reprodutibilidade dos achados. A metodologia PRISMA \citep{PRISMA} estabelece diretrizes para a condução e o relato de revisões sistemáticas e meta-análises, garantindo transparência e padronização no processo de revisão.
+
+A motivação para uma revisão sistemática pode estar associada à necessidade de consolidar informações dispersas, identificar lacunas no conhecimento e fornecer suporte para decisões baseadas em evidências. A escolha do tema deve considerar a relevância científica e a disponibilidade de estudos publicados. Antes de definir a pergunta de pesquisa, recomenda-se uma busca exploratória para verificar a existência de revisões anteriores. Caso estudos semelhantes já tenham sido conduzidos, é necessário justificar a realização de uma nova revisão, apontando diferenças nos critérios de seleção, na estratégia de análise ou na inclusão de novas evidências.
+
+A formulação da pergunta de pesquisa orienta todas as etapas do estudo e deve ser clara e bem estruturada. O uso de modelos estruturados, como PICO \citep{PICO}, auxilia na delimitação do problema investigado. A definição do problema deve ser precisa para garantir que a investigação se concentre na questão central. O problema pode estar relacionado à ausência de consenso na literatura, existência de resultados conflitantes ou necessidade de uma síntese abrangente dos dados disponíveis.
+
+A proposta de solução para a revisão sistemática envolve a estruturação metodológica baseada no PRISMA. Essa estrutura compreende a definição dos critérios de inclusão e exclusão, a seleção das bases de dados, a estratégia de busca, a extração das informações e a avaliação da qualidade metodológica dos estudos incluídos. A aplicação rigorosa dessas etapas permite a construção de uma revisão fundamentada, facilitando a identificação de padrões e lacunas no conhecimento. O PRISMA recomenda o uso de um fluxograma para documentar todas as etapas do processo de seleção dos estudos, garantindo transparência e rastreabilidade na tomada de decisões.
+
+A síntese dos resultados pode ser realizada de forma qualitativa ou quantitativa, dependendo da natureza dos estudos analisados. A meta-análise, quando aplicável, permite a agregação de dados quantitativos para aumentar a precisão das estimativas e fortalecer as conclusões. Além disso, a discussão da revisão deve incluir uma análise das limitações do estudo, considerando fatores como viés de publicação, restrições na busca de artigos e qualidade metodológica dos estudos revisados.
+
+A escrita acadêmica deve ser clara, estruturada e devidamente referenciada, garantindo a correta atribuição de créditos às fontes utilizadas. A justificativa para a revisão deve ser embasada em referências relevantes, evitando generalizações e afirmações vagas. A inclusão de estatísticas ou dados quantitativos pode reforçar a argumentação e demonstrar a relevância do estudo dentro do estado da arte.
+
+A estrutura do trabalho é tradicionalmente apresentada no último parágrafo da introdução. Nessa parte, deve-se fornecer uma visão geral das seções subsequentes, esclarecendo a organização do documento e os principais pontos que serão abordados. O planejamento da apresentação dos resultados e das análises contribui para a clareza e a coerência do estudo, assegurando que o leitor compreenda a relevância da revisão sistemática no contexto da área investigada.
+
+\section{Referencial Teórico}
+\label{sec_revisao_bibliografica}  
+
+O referencial teórico em uma revisão sistemática organiza e estrutura o conhecimento existente sobre o tema de interesse, fornecendo um panorama fundamentado para a análise dos resultados. Essa seção contextualiza a revisão sistemática ao apresentar os conceitos fundamentais do tema, caracterizar as abordagens metodológicas utilizadas nos estudos revisados e identificar lacunas na literatura.  
+
+A estruturação do referencial teórico deve seguir um modelo coerente, garantindo que os estudos selecionados sejam apresentados de forma sistemática. Inicialmente, os conceitos fundamentais são descritos, incluindo definições, evolução histórica e principais marcos teóricos. Essa fundamentação permite compreender o desenvolvimento do campo e situar a pesquisa dentro do estado da arte.  
+
+A organização dos estudos revisados pode ser realizada por meio de uma taxonomia, na qual os trabalhos são classificados conforme aspectos relevantes, como modelos teóricos, metodologias aplicadas, soluções propostas e estudos empíricos. Essa categorização facilita a análise comparativa entre diferentes abordagens, evidenciando padrões e tendências que podem influenciar a síntese dos resultados.  
+
+A formalização dos conceitos dentro do domínio estudado é essencial para garantir precisão na definição de termos, delimitação de problemas e comparação de abordagens. O uso de notações padronizadas e estruturas bem definidas contribui para a reprodutibilidade da pesquisa e para a integração de diferentes estudos. Dependendo da natureza do problema investigado, a formalização pode incluir modelos matemáticos, representações algorítmicas e taxonomias estruturadas.  
+
+A apresentação dos estudos selecionados deve ser estruturada de maneira clara, destacando suas contribuições e limitações. A descrição dos métodos adotados nos trabalhos revisados deve permitir a identificação das estratégias de análise mais recorrentes e dos critérios utilizados para avaliar a qualidade das evidências. Essa análise auxilia na justificativa da revisão sistemática ao apontar limitações metodológicas e oportunidades para novas investigações.  
+
+O referencial teórico também pode incorporar elementos visuais que auxiliem na organização das informações, como tabelas para categorização de estudos, diagramas para representação de taxonomias e fluxogramas para ilustrar relações entre diferentes abordagens. As figuras e tabelas devem ser numeradas e referenciadas no texto, garantindo a clareza da apresentação dos dados. A Figura \ref{fig_exemplo} exemplifica uma taxonomia aplicada à organização dos estudos revisados. 
+
+\begin{figure}[!ht]  
+\centering  
+\includegraphics[width=0.8\textwidth]{figures/figura.png}  
+\caption{Exemplo de taxonomia aplicada à revisão sistemática}  
+\label{fig_exemplo}  
+\end{figure}  
+
+A formalização de conceitos também pode ser realizada por meio de equações e modelos matemáticos. A utilização de expressões formais permite representar relações entre variáveis, estabelecer métricas de avaliação e estruturar a sistematização das abordagens revisadas. A Equação \ref{eq:exemplo} apresenta um exemplo de relação quadrática entre as variáveis $x$ e $y$ no domínio investigado.  
+
+\begin{equation}  
+\label{eq:exemplo}  
+y = x^2, x \in [-2,2]  
+\end{equation}  
+
+A elaboração do referencial teórico deve garantir a reprodutibilidade da revisão, evitando seleções arbitrárias de estudos. Para isso, é recomendável descrever a estratégia utilizada para classificar os trabalhos revisados e os critérios aplicados na análise comparativa. A triangulação dos estudos, combinando diferentes perspectivas teóricas, fortalece a credibilidade da revisão e permite uma compreensão mais abrangente do tema investigado.  
+
+A formulação dessa seção deve estar alinhada à síntese dos resultados, permitindo que as evidências apresentadas sustentem as conclusões do estudo. A articulação entre o referencial teórico e os achados da revisão sistemática contribui para a construção de uma narrativa coesa, evidenciando a relevância dos padrões identificados e as implicações das descobertas para o avanço da área pesquisada.  
+
+\section{Metodologia}
+\label{sec_metodologia}
+
+A seção de metodologia descreve o processo utilizado para conduzir a revisão sistemática conforme a metodologia PRISMA. A definição de um protocolo estruturado é essencial para garantir transparência, reprodutibilidade e objetividade na seleção e análise dos estudos. Essa seção deve detalhar todas as etapas do processo, permitindo que outros pesquisadores compreendam e repliquem a revisão.
+
+A primeira etapa é a definição da pergunta de pesquisa, que orienta todas as decisões metodológicas. A formulação da pergunta deve ser clara e bem estruturada para evitar interpretações ambíguas e garantir que a revisão aborde um problema bem delimitado dentro da Ciência da Computação. Modelos como PICO e SPIDER \citep{cooke_beyond_2012} podem ser adaptados para estruturar questões relacionadas a algoritmos, arquiteturas, frameworks ou abordagens computacionais. Perguntas excessivamente amplas podem resultar em um grande volume de estudos não relevantes, enquanto perguntas muito restritas podem limitar a generalização dos achados.
+
+Após a definição da pergunta, a estratégia de busca deve ser planejada para recuperar estudos relevantes e minimizar viés na seleção. A escolha das bases de dados é fundamental para garantir que a revisão inclua publicações de alto impacto. No contexto da Ciência da Computação, bases como ACM Digital Library, IEEE Xplore, Scopus, Web of Science e arXiv são amplamente utilizadas para indexação de artigos acadêmicos. A construção das strings de busca deve incluir palavras-chave e descritores adequados ao domínio, utilizando operadores booleanos para otimizar a recuperação dos artigos. Além disso, a busca deve ser documentada com detalhes, registrando os termos utilizados, filtros aplicados e data de execução, permitindo replicabilidade futura.
+
+A definição dos critérios de inclusão e exclusão é uma etapa essencial para garantir que apenas estudos relevantes sejam analisados. Esses critérios devem ser estabelecidos antes da busca para evitar decisões arbitrárias durante a triagem. Aspectos como tipo de estudo (artigos de conferências, periódicos, dissertações e repositórios técnicos), período de publicação, escopo da pesquisa e qualidade metodológica devem ser considerados. O processo de triagem ocorre em três etapas: remoção de duplicatas, triagem por título e resumo e leitura completa do texto para avaliação final.
+
+Para organizar esse processo, ferramentas open source podem ser utilizadas. O Zotero \citep{ZOTERO} permite o gerenciamento de referências e a organização das citações. Para a triagem dos estudos, o Rayyan \citep{RAYYAN} oferece um ambiente colaborativo, permitindo classificação cega entre revisores e categorização automática. Além disso, para garantir transparência e evitar duplicação de esforços, recomenda-se o registro do protocolo da revisão no Parsifal \citep{Parsifal}, uma plataforma de código aberto desenvolvida para auxiliar na sistematização de revisões sistemáticas na área da Computação.
+
+A extração de dados dos estudos selecionados deve seguir um protocolo padronizado para garantir consistência e evitar perda de informações relevantes. A coleta pode incluir dados bibliográficos (autores, ano, conferência ou periódico), objetivos do estudo, metodologia aplicada, principais achados e métricas de avaliação. Planilhas estruturadas podem ser utilizadas para organizar essas informações de forma sistemática, facilitando a posterior análise e síntese dos resultados.
+
+A avaliação da qualidade metodológica dos estudos é crucial para garantir a confiabilidade dos achados da revisão. No contexto da Ciência da Computação, abordagens como avaliação de replicabilidade de experimentos computacionais, análise de código-fonte disponível e verificação de impacto de benchmarks podem ser consideradas.
+
+A escrita da metodologia deve ser clara e coerente, garantindo que todas as etapas sejam apresentadas de forma lógica e estruturada. A inclusão de diagramas, como o fluxograma PRISMA, facilita a visualização do processo de seleção dos estudos, tornando a revisão mais compreensível e bem documentada.
+
+\section{Resultados}
+\label{sec_resultados}
+
+A seção de resultados apresenta os achados da revisão sistemática de forma estruturada, garantindo que a análise siga a metodologia previamente definida. A organização dessa seção deve assegurar transparência, replicabilidade e coerência com os objetivos da pesquisa, permitindo que outros pesquisadores compreendam e utilizem os achados como base para futuras investigações.
+
+A apresentação dos resultados deve ser clara e objetiva, utilizando tabelas, gráficos e sínteses descritivas para facilitar a compreensão das informações extraídas dos estudos revisados. A categorização dos achados deve seguir a taxonomia estabelecida no referencial teórico, agrupando os estudos conforme critérios como abordagem metodológica, tipo de experimento, métricas analisadas ou aplicação prática. A Tabela \ref{tab_exemplo} ilustra um modelo de categorização dos estudos incluídos na revisão.
+
+\begin{table}[!ht]
+\centering
+\caption{Exemplo de categorização de estudos}
+\begin{tabular}{l r}
+\toprule
+\textbf{Categoria} & \textbf{Estudos} \\
+\midrule
+Aprendizado de Máquina & 25 \\
+Modelos estatísticos & 18 \\
+Modelos de domínio & 12 \\
+\bottomrule
+\end{tabular}
+\label{tab_exemplo}
+\end{table}
+
+A análise dos achados pode ser conduzida de forma quantitativa ou qualitativa, dependendo da natureza dos estudos revisados. No caso de análises quantitativas, podem ser utilizadas métricas estatísticas para consolidar os resultados, como média, mediana, desvio padrão e coeficiente de variação. Caso os estudos incluam avaliação de desempenho de algoritmos, testes de eficiência computacional ou experimentos comparativos, recomenda-se o uso de métodos estatísticos para mensurar o impacto dos achados e reduzir a incerteza na interpretação dos dados.
+
+Se os estudos analisados apresentam dados estatísticos heterogêneos, pode ser necessária a padronização das métricas para permitir comparações mais robustas. A aplicação de testes estatísticos, como teste t de Student, análise de variância (ANOVA) e regressões estatísticas, pode auxiliar na avaliação da significância das diferenças entre diferentes abordagens revisadas. Nos casos em que a revisão envolve meta-análises, podem ser empregados modelos de efeitos fixos e randômicos para consolidar os resultados quantitativos.
+
+Para revisões qualitativas, a análise de conteúdo e a síntese narrativa são abordagens adequadas para organizar e interpretar os achados. A categorização dos temas emergentes a partir dos estudos revisados permite identificar padrões na literatura, apontar convergências e divergências entre as abordagens existentes e evidenciar lacunas no conhecimento. O uso de diagramas temáticos pode auxiliar na visualização das conexões entre diferentes conceitos discutidos nos estudos analisados.
+
+Além da apresentação estruturada dos resultados, é fundamental discutir os principais desafios e limitações da revisão sistemática. A inclusão de estudos com diferentes metodologias, a variação na qualidade dos experimentos e a presença de viés de publicação são fatores que podem influenciar a interpretação dos achados. A Tabela \ref{tab_limitações} exemplifica possíveis limitações encontradas em revisões sistemáticas dentro da Ciência da Computação.
+
+\begin{table}[!ht]
+\centering
+\caption{Possíveis limitações da revisão sistemática}
+\begin{tabular}{L{4cm} L{7cm}}
+\toprule
+\textbf{Limitação} & \textbf{Impacto na Revisão} \\
+\midrule
+Baixa reprodutibilidade dos experimentos & Dificuldade na validação dos resultados \\
+Falta de acesso ao código-fonte dos estudos & Limitação na replicação de experimentos computacionais \\
+Uso de diferentes métricas de avaliação & Comparabilidade reduzida entre os estudos analisados \\
+Viés de publicação & Superestimação de certos achados \\
+\bottomrule
+\end{tabular}
+\label{tab_limitações}
+\end{table}
+
+A triangulação dos resultados com outras revisões sistemáticas e estudos primários fortalece a confiabilidade das conclusões. Comparar os achados com investigações anteriores permite validar as tendências observadas, identificar possíveis lacunas no conhecimento e sugerir direções para estudos futuros. Caso existam discrepâncias significativas entre os resultados encontrados e pesquisas anteriores, é essencial discutir as possíveis razões para essas diferenças, considerando aspectos como diferentes abordagens metodológicas, variações nas bases de dados utilizadas e evolução das tecnologias analisadas.
+
+Por fim, a seção de resultados deve ser concluída destacando as principais contribuições da revisão e os avanços que a sistematização do conhecimento trouxe para o domínio estudado. A apresentação estruturada dos achados, aliada à análise crítica das limitações e implicações dos resultados, assegura que a revisão sistemática ofereça uma visão abrangente e fundamentada sobre o tema investigado.
+
+\section{Conclusão}
+
+
+A conclusão sintetiza os principais achados da revisão sistemática, destacando sua relevância e implicações para a área de estudo. Ao consolidar o conhecimento existente, a revisão permitiu identificar lacunas que podem ser exploradas em pesquisas futuras, contribuindo para o avanço científico e metodológico do campo analisado.
+
+Além disso, é essencial explicitar as limitações da revisão, considerando possíveis vieses inerentes ao processo, como restrições na busca de artigos, viés de publicação e qualidade variável dos estudos incluídos. A identificação dessas limitações reforça a necessidade de refinamento contínuo das diretrizes metodológicas e aprimoramento dos critérios de seleção e análise dos dados.
+
+Por fim, são destacados pontos específicos que podem ser aprofundados em estudos futuros. A exploração dessas questões representa uma continuidade natural da pesquisa, possibilitando o desenvolvimento de abordagens inovadoras e a expansão do conhecimento científico na área investigada. A indicação de trabalhos futuros reflete a maturidade da pesquisa conduzida e abre oportunidades para novas investigações que possam complementar e aprimorar os achados apresentados.
+
+\section*{Agradecimentos}
+Agradecimento as agências de fomento. Lembre-se de agradecer a CAPES se você tiver usado o Portal de Periódicos.
+
+\bibliography{references}
+\bibliographystyle{splncs04}
+
+\end{document}
+

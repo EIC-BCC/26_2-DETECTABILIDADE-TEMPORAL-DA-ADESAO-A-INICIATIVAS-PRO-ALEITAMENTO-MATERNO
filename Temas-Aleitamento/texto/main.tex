@@ -1,0 +1,890 @@
+\documentclass[fleqn]{tcc} 
+
+\usepackage[brazil]{babel} 
+\usepackage[T1]{fontenc}
+\usepackage[brazilian,hyperpageref]{backref}
+\usepackage[pt-BR]{datetime2}
+\usepackage[portuguese,ruled,linesnumbered,algochapter,titlenumbered]{algorithm2e}
+\usepackage{natbib}
+\usepackage{amsmath}
+\usepackage{pdfpages}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage{soul}
+\usepackage[linesnumbered, ruled]{algorithm2e}
+\renewcommand{\algorithmautorefname}{Algoritmo}
+\newcommand\dtitle{Análise do impacto das campanhas pró-aleitamento materno na mortalidade neonatal}
+\newcommand\dauthor{Lucas de Lima Cardeal \\  Matheus Mencalha Tojeira}
+\newcommand\dadvisor{Lais Baroni, M.Sc. \\ Prof. Coorientador: \\Eduardo Soares Ogasawara, D.Sc.}
+\renewcommand{\thefigure}{\Roman{figure}}
+\renewcommand{\thesubfigure}{\arabic{subfigure}}
+
+\newacro{IHAC}{Iniciativa Hospital Amigo da Criança}
+\newacro{BLH}{Banco de Leite Humano}
+\newacro{MC}{Método Canguru}
+\newacro{OMS}{Organização Mundial de Saúde}
+\newacro{PNIAM}{Programa Nacional de Incentivo ao Aleitamento Materno}
+\newacro{FIOCRUZ}{Fundação Oswaldo Cruz}
+\newacro{CNES}{Cadastro Nacional de Estabelecimentos de Saúde}
+
+
+\begin{document}
+\pagenumbering{gobble}
+\pagenumbering{roman}
+
+\dcover
+
+\dcoverback
+	
+\includepdf{ficha.pdf}
+
+\dacknowledgment{Agradece-se ao professor coorientador Eduardo Ogasawara e a orientadora Lais Baroni pela disponibilização de tempo e conhecimento para corrigir nossas falhas e levar essa pesquisa a outro patamar; à aluna Rebecca Salles e à Fundação Oswaldo Cruz (Fiocruz) pela disponibilização da base de dados para que nossa pesquisa pudesse ser realizada; e ao corpo orgânico do CEFET/RJ, que permitiu tudo isso ser possível.
+
+}
+
+\dresumo{A taxa de mortalidade neonatal vem crescendo nos últimos anos e formas para que este índice possa diminuir vem sendo buscadas pelos órgãos e ministério da saúde. Um assunto que vem ganhando atenção nas pesquisas da área de saúde é o aleitamento materno e sua influência sobre a mortalidade dos recém-nascidos, como por exemplo, as características imunológicas que o leite materno provê e se os neonatos que são amamentados assim que nascem tem menos chance de ir a óbito. Dado que, além de fortalecer o vínculo entre a mãe e o bebê, a amamentação diminui os riscos de diversas doenças tanto na mãe, quanto no filho. O presente trabalho tem como objetivo analisar a partir de técnicas de detecção de eventos em séries temporais os estabelecimentos que promovem e incentivam a amamentação e se com tais políticas há uma variação no índice de óbitos neonatais.}
+
+
+\dabstract{
+The neonatal mortality rate has been increasing in recent years and the ways to reduce this rate has always been sought by the organs and ministry of health. In this context, a subject that has been gaining attention in health research is breastfeeding and its influence on newborn mortality, such as, the immunological characteristics that breast milk provides and whether neonates who are breastfed as soon as they are born are less likely to die. Given that, in addition to strengthening the bond between mother and baby, breastfeeding decreases the risk of various diseases in both mother and child. The present work aims to analyze through time series event detection techniques the establishments that promote and encourage breastfeeding and if with such policies there is a variation in the neonatal death rate.}
+
+
+
+\dtables	
+
+\pagenumbering{arabic}
+\justifying
+	
+\chapter{Introdução} \label{sec:introducao} 
+
+Uma pesquisa feita em 2005 mostrou que uma média de 4 milhões de bebês morriam nas primeiras semanas de vida e que esse número vinha crescendo ano após ano \citep{lawn20054}. A pesquisa aponta que as principais causas dessas mortes eram nascimentos prematuros, infecções severas, asfixia, tétano neonatal e até mesmo o baixo peso ao nascer. Outras causas apontadas foram as complicações na hora do parto e a pobreza que estava fortemente associada ao aumento do risco de vida.
+
+Uma prática que pode reduzir os índices de mortalidade  neonatal é o aleitamento materno. É estimado que a mortalidade infantil foi reduzida em 9,1\% graças à amamentação \citep{escuder2003estimativa}, na qual essa prática implica na redução da morbidade e doenças fatais \citep{fonseca2013impact}, como por exemplo diarreia \citep{lamberti2011breastfeeding} e a pneumonia \citep{boccolini2011breastfeeding}. O efeito protetivo da amamentação pode ser relacionado à colonização intestinal de bactérias saprófitas e à redução da colonização por bactérias gram-negativas, em que esses benefícios são providos pelo leite materno \citep{boccolini2013breastfeeding}. O leite materno possui propriedades capazes de proteger de diversas doenças além de conter todos os nutrientes necessários para o desenvolvimento e crescimento saudável do bebê, desenvolve e melhora a musculatura da boca, aspecto psicomotor e social, além de claro formar um vínculo afetivo entre a mãe e o filho \citep{MinisSaude}.
+
+Nesse contexto, a promoção do aleitamento materno foi uma das estratégias de maior eficácia para melhorar a saúde infantil \citep{boccolini2013breastfeeding}. No Brasil, o Ministério da Saúde é o órgão responsável por promover campanhas pró aleitamento materno, incentivando as mães a amamentar e continuar amamentando após o término da licença maternidade \citep{MinisSaude}. Diversos estabelecimentos de saúde adotam campanhas de incentivo ao aleitamento materno. Além disso, cartilhas sobre aleitamento materno são distribuídas, mostrando a importância da amamentação e seus benefícios. 
+
+Todo ano na primeira semana de agosto, do dia 1 ao dia 7, ocorre a Semana Mundial de Amamentação (SMAM) em mais de 170 países, encorajando o aleitamento materno. Nessa data é comemorada a Declaração de \textit{Innocenti}, assinada em Agosto de 1990 pela Organização Mundial da Saúde (OMS) e Fundo das Nações Unidas para a Infância, do inglês \textit{United Nations International Children's Emergency Fund} (UNICEF), que protege, suporta e promove a amamentação \citep{WHO}.
+
+Normalmente é durante essa semana que os países participantes lançam suas campanhas anuais de incentivo. A campanha lançada em 2019 no Brasil deu ênfase à importância do amparo para toda rede de apoio aos pais, sendo essa rede a família, amigos, profissionais da saúde e empresas. Foi anunciado também que a intenção desse ano era habilitar 39 unidades hospitalares com a Iniciativa Hospital Amigo da Criança (IHAC), que são hospitais qualificados para dar a devida atenção à saúde da gestante e do bebê \citep{MinisSaude2}.
+
+As campanhas reforçam a importância do leite materno para o desenvolvimento e a proteção da criança até os dois primeiros anos de vida ou mais, ressaltando a importância das mães não deixarem de amamentar após o término da licença maternidade. Elas fornecem materiais como \textit{folders}, apresentações, cartilhas, para mães, empregadores, e qualquer pessoa que deseja apoiar a causa. Para o ministro da saúde Luiz Henrique Mandetta o aleitamento materno é um dos pilares da saúde básica, junto com a vacinação. No lançamento da campanha pró-aleitamento de 2019 o ministro informou que o Brasil está investindo quase 3,5 milhões de reais nessa campanha nos diferentes meios de comunicação, estão aumentando o número de hospitais amigos da criança e abrindo parceria com rede privada, para que eles façam salas de amamentação \citep{AgBrasil}.
+
+Uma das campanhas é a IHAC. Foi lançada mundialmente em 1990 pela OMS e UNICEF, no Brasil iniciou em março de 1992. Tem como objetivo principal capacitar e treinar os profissionais da área da saúde e do estabelecimento de saúde a fornecer informações corretas sobre a amamentação para as mães, informando práticas e rotinas que favoreçam o aleitamento \citep{lamounier1998experiencia}.
+
+Para que um estabelecimento seja um Hospital Amigo da Criança, é necessário se credenciar. Os hospitais credenciados são caracterizados por garantir às mães tanto no hospital como fora, a continuidade ao aleitamento materno exclusivo, para que o bebê seja alimentado somente por leite humano nos primeiros 6 meses, orientação e informações para a amamentação por um tempo prolongado. Além disso, as instituições vinculadas são submetidas a avaliações periódicas e devem cumprir todos os 10 passos para o sucesso do aleitamento materno \citep{lamounier2008iniciativa}.
+
+Os 10 passos que um estabelecimento credenciado ao IHAC deve cumprir são: 
+I - Ter uma política escrita sobre aleitamento materno, que deve ser rotineiramente transmitida a toda a equipe do serviço.
+II - Treinar toda a equipe, capacitando-a para implementar essa política.
+III - Informar todas as gestantes atendidas sobre as vantagens e o manejo da amamentação.
+IV - Ajudar a mãe a iniciar a amamentação na primeira meia hora após o parto.
+V -  Mostrar às mães como amamentar e como manter a lactação, mesmo se vierem a ser separadas de seus filhos.
+VI - Não dar a recém-nascido nenhum outro alimento ou bebida além do leite materno, a não ser que tenha indicação clínica.
+VII - Praticar o alojamento conjunto – permitir que mães e bebês permaneçam juntos 24 horas por dia.
+VIII - Encorajar a amamentação sob livre demanda.
+IX - Não dar bicos artificiais ou chupetas a crianças amamentadas.
+X - Encorajar o estabelecimento de grupos de apoio à amamentação, para onde as mães devem ser encaminhadas por ocasião da alta hospitalar.
+
+Outra campanha é o \acr{BLH}. A rede brasileira de bancos de leite é considerada a maior do mundo pela OMS. As instituições começaram a surgir na década de 30 até 1981,  quando se dá a implantação do \acr{PNIAM}. Promove o incentivo e apoio ao aleitamento materno através de coletas de leite para posterior distribuição. É proibida a comercialização dos produtos distribuídos no Brasil. Todo Banco está vinculado a um estabelecimento com UTI neonatal, os bebês lá nascidos tem preferência na hora da distribuição do leite \citep{galvao2006mulheres}.
+
+Além das campanhas já citadas, existe também o \acr{MC} também chamado de "Contato Pele à Pele" ou "Cuidado Mãe Canguru". Foi criado em 1979 por Edgar Rey Sanabria e Hector Martinez, no Instituto Materno-Infantil de Bogotá, Colômbia. O nome em referencia ao animal canguru se deve à forma pela qual as mães carregavam seus bebês após o nascimento, com os panos conhecidos como \textit{slings} formando bolsas onde ficavam os recém nascidos de forma semelhante aos marsupiais. Essa técnica foi destinada a dar alta precoce para recém-nascidos de baixo peso (RNBP) devido a falta de recursos do estabelecimento, com os seguintes fundamentos:
+I - Alta de forma rápida independentemente do peso, desde que o bebê apresentasse condições clínicas estáveis. II - Utilização apenas leite materno na alimentação do neonato. III - Incentivo ao contato pele a pele precoce entre mãe e bebê, sendo o mesmo colocado entre as mamas. IV - Manutenção do bebê em posição vertical \citep{venancio2004metodo}.
+
+Como um dos principais princípios do \acr{MC}  é o contato íntimo do bebê com o corpo materno, esse método tem sido apontado como um grande estimulador do aleitamento materno, além de também ajudar a regular da temperatura corporal da criança e a diminuir possíveis infecções devido a aproximação entre mãe e filho. Em estudo feito em um hospital publico do município de Campo Limpo, estado de São Paulo, foi separado dois grupos de recém nascidos, o primeiro grupo com bebês nascidos antes da implantação do método e o segundo grupo com os nascidos depois. Notou-se que a prevalência do aleitamento materno até o sexto mês de vida no grupo com o método foi muito maior do que o sem o método, evidenciando ainda mais a relação entre o \acr{MC} e a amamentação \citep{javorski2004representaccoes, almeida2010impacto} .
+
+Dado que a mortalidade neonatal é um problema tão grande e tão presente, este trabalho tem como objetivo evidenciar se, de fato, as campanhas pró aleitamento materno fazem a diferença para a redução de mortes neonatais. Em parceria com a \acr{FIOCRUZ}, será analisado um \textit{dataset} de 12 anos, de 2005 a 2017, com mais de 100 atributos, contendo informações acerca da amamentação, número de nascimento e mortes neonatais, estabelecimentos com e sem campanhas pró aleitamento materno, nos municípios e estados brasileiros. A partir de técnicas de análises de séries temporais e detecção de eventos, pretende-se avaliar o impacto da prática do aleitamento materno nas taxas de mortalidade neonatal com base nos hospitais que tem alguma das campanhas citadas.
+
+Além desta introdução (Capítulo 1), a pesquisa está organizada em mais cinco capítulos. O Capítulo 2 apresenta informações relevantes sobre os conceitos que serão utilizados no estudo, como séries temporais, detecção de eventos, anomalias, ponto de mudança e relação entre eventos. O Capítulo 3 descreve os trabalhos relacionados com a pesquisa. O Capítulo 4 apresenta a metodologia utilizada para a detecção de eventos nas séries temporais aplicadas neste estudo. O Capítulo 5 apresenta as configurações e resultados obtidos da avaliação experimental, por fim, o Capítulo 6 apresenta as conclusões gerais da pesquisa. 
+
+\chapter{Fundamentação Teórica} \label{sec:background}
+
+Para que seja possível o entendimento da pesquisa como um todo, nesse capítulo serão apresentados conceitos necessários para o desenvolvimento do trabalho. A seguir, dividido em seções, será apresentado os conceitos de series temporais, detecção de eventos e suas técnicas.
+
+\section{Séries Temporais}
+
+Devido à grande disponibilidade de informações atualmente, providas da internet, finanças, processamento de dados biomédicos ou geográficos etc., a utilização da mineração de dados para extrair essas informações cresce rapidamente. Os dados obtidos podem ser guardados na forma de séries temporais. Com isso, a análise dessas séries se tornou bastante relevante ultimamente com o principal objetivo de descobrir informações significativas dos dados.
+
+Uma série temporal ou série histórica é um conjunto de observações ordenadas ao longo do tempo. Para descrevê-las são usadas leis probabilísticas. Para construir modelos descritivos dessas observações são necessários diversos fatores, como conhecer as características dos dados, verificar o comportamento do fenômeno naquele período de tempo e o objetivo da análise \citep{ehlers2007analise}.
+
+Uma das características mais importantes de uma série temporal é que as observações vizinhas são, geralmente, dependentes entre si, já que são geradas pelos mesmos processos, de forma sequencial. O objetivo é estudar e modelar as dependências para que se possa encontrar padrões de tendências, pontos discrepantes (\textit{outliers}), prever resultados futuros com base em valores passados ou manter o controle de determinado processo \citep{ehlers2007analise}.
+
+As séries temporais podem ser definidas como univariadas desde que apenas uma variável dependente do tempo exista, ou multivariadas, caso exista mais de uma variável que depende do tempo. Para as séries multivariadas a complexidade de suas análises e estudos é aumentada, já que as variáveis estudadas não dependem apenas de seus valores anteriores, mas também de valores de outras variáveis.
+
+Uma série temporal é chamada contínua quando suas observações são feitas continuamente ao longo do tempo ou é discreta quando possui um determinado intervalo de tempo entre uma amostra e outra. Nos casos de séries temporais discretas é comum que esse intervalo de amostragem seja regular, ou seja, observações vizinhas tem o mesmo intervalo de tempo entre si. Uma série temporal contínua pode ser discretizada se as análises passarem a ser equiespaçadas, assim como as discretas \citep{ehlers2007analise}.
+
+Uma questão importante a ser discutida é sobre o intervalo entre as medições da série. Quanto menor for o intervalo entre medições consecutivas, maior será a quantidade de dados obtidos em um mesmo tempo de observação dessa série temporal. Esse intervalo depende da fonte dos dados, onde normalmente é regular, mas pode variar bastante. Por exemplo, em observações feitas por um sensor o intervalo entre medições seria de 1 segundo ou menos, mas em um caso de uma observação feita em cima de fenômenos naturais esse intervalo poderia ser de um ano.
+
+Além do intervalo, outra característica importante a ser considerada é a geração dos valores da série, que é basicamente saber se as observações utilizadas para análise já tinham sido coletadas anteriormente ou os dados são produzidos em tempo real. No primeiro caso, como todo o material a ser analisado já está disponível, a série temporal geralmente é mais fácil de trabalhar, já que no segundo caso as análises necessitam considerações especiais para consultar o fluxo contínuo de dados e que qualquer nova informação pode alterar drasticamente todo procedimento da pesquisa.
+
+Por fim, existe a classificação de séries temporais como estacionárias ou não estacionárias. Estacionariedade é quando a série se desenvolve aleatoriamente no tempo, em uma média constante, formando um certo equilíbrio. Porém, a maioria das séries que são encontradas na prática são não-estacionárias. Um exemplo é o crescimento de uma colônia de bactérias, sendo essa uma série temporal não-estacionária explosiva, já que ela cresce exponencialmente, e não aleatoriamente \citep{bezerra2006apostila}. Existem métodos de previsão que usam transformações matemáticas para “estacionarizar” uma série, e assim, fazer previsões nesta série comportada, para que depois as transformações encontradas sejam estudadas para as previsões da série original \citep{IcadPuc}. Ao visualizar uma série é possível identificar a estacionariedade, basta ver se não há uma média constante e uma variância constante, ou se existe uma tendência, como mostrado nas Figuras \ref{figura:naoestacionaria} e \ref{figura:estacionaria}. Nas duas figuras foram marcadas as componentes de tendência, linhas avermelhadas, junto das série temporais para evidenciar a diferença do comportamento da série nos diferentes tipos de estacionariedade.
+
+\begin{figure}[H]
+\centering % para centralizarmos a figura
+\includegraphics[trim={0 0 0 1cm},clip,width=14cm]{ssasa.png} % leia abaixo
+\caption{Exemplo de série não-estacionária\label{figura:naoestacionaria}}
+\end{figure}
+
+
+\begin{figure}[H]
+\centering % para centralizarmos a figura
+\includegraphics[trim={0 0 0 1cm},clip,width=14cm]{27135dcb-cfc5-4b14-8192-62a5ae108b04.png} % leia abaixo
+\caption{Exemplo de série estacionária\label{figura:estacionaria}}
+\end{figure}
+
+\section{Detecção de Eventos}
+
+Eventos são caracterizados como as principais mudanças ocorridas em um ponto ou intervalo de uma série temporal. Essas mudanças podem se tornar padrões dentro da série, caso aconteçam muitas vezes, ou então podem ser consideradas como anomalias, caso aconteçam isoladamente.
+
+Dado que foi explicado o conceito de série temporal, faz-se necessário explicar sobre a detecção de eventos que acontecem nas séries. Detectar os eventos tem por objetivo monitorar dados para que tais fenômenos ou ocorrências sejam de fato detectadas \citep{aggarwal2012mining}. É muito utilizado nos sistemas de tempo real, que necessitam de um elevado monitoramento para seu funcionamento, como por exemplo um sistema que controla a rota de um avião.
+
+Sabendo da importância da detecção de eventos diversas técnicas para esse propósito são utilizadas, as quais veremos a seguir.
+
+\subsection{Anomalias}
+
+A detecção de anomalias consiste na identificação de dados com um comportamento diferente do esperado. Os termos anomalia e \textit{outlier} são os mais utilizados no contexto de detecção de anomalias. Essas anormalidades podem ocorrer em um ponto específico, ou podem ser resultantes de uma sequência de pontos dos dados. 
+
+Alguns exemplos de fatores que causam anomalias são, fraudes em cartões de crédito, onde pagamentos de valores elevados e compras de produtos nunca comprados antes são anomalias e podem ser indícios de cartão clonado. Outro exemplo são, anomalias médicas e de saúde pública, onde o surto de uma doença, má condição de hospitais ou erros de registros são anomalias para a taxa de mortalidade de uma região. 
+
+As anomalias podem ser classificadas em três tipos, anomalias pontuais, contextuais e coletivas. As anomalias pontuais são os casos mais simples porém mais estudados, são designados a essa classificação dados individuais que são considerados anormais em relação ao restante. Anomalias contextuais ocorrem quando uma certa instância de dados é considerada anormal num contexto específico, como por exemplo as temperaturas ao longo do ano, onde no inverno temperaturas baixas são esperadas, porém no verão seriam consideradas anormais. Anomalia coletiva é dada quando uma coleção de instâncias de dados relacionados é anômala em relação ao conjunto de dados em geral \citep{AprendIS}.
+
+\begin{figure}[H]
+\centering % para centralizarmos a figura
+\includegraphics[trim={0 0 0 1cm},clip,width=14cm]{anomalia.png} % leia abaixo
+\caption{Série temporal com anomalias\label{figura:Inkedplotanomaly_LI}}
+\end{figure}
+
+Na Figura \ref{figura:Inkedplotanomaly_LI}, é evidenciado uma série com pontos anômalos detectados. Como característica da série, o eixo x refere-se ao tempo, e o eixo y é relacionado com a taxa de mortalidade mensal de um estabelecimento. Na imagem, um fenômeno foi detectado, em 2013 com valor de taxa de mortalidade de 1500. Entretanto, observa-se que é um ponto muito discrepante dos outros, fugindo do padrão da série.
+
+Na literatura existem diversos métodos desenvolvidos com o objetivo de detectar anomalias. Esses métodos são comumente baseados em modelos que utilizam funções de similaridade ou distância ou baseados nos conceitos de inércia ou média móvel. Existem também os modelos econométricos e aqueles baseados em decomposição das séries temporais.
+
+Nesse trabalho, utiliza-se o método de normalização adaptativa (AN) \citep{ogasawara2010adaptive}. O método usa o conceito de inércia para abordar séries não estacionárias heterocedásticas através do cálculo da média móvel. É composto por três fases: (i) transforma a série não estacionária e uma série estacionária; (ii) remove os \textit{outliers}; (iii) normaliza os dados. Após as fases os dados são postos em um método de aprendizagem. Com a previsões feitas, são aplicados processos de desnormalização e destransformação para mapear as anomalias comparando-as com valores originais da série temporal.
+
+\subsection{Ponto de Mudança}
+
+Detecção de Pontos de Mudança visa encontrar os pontos de transição de estados significativos nos dados de uma série temporal. Está intimamente relacionada ao problema de estimativa de ponto de mudança e mineração de ponto de mudança. Porém, diferente da detecção de ponto de mudança, a estimativa de ponto de mudança tenta modelar e interpretar mudanças numa série temporal ao invés de identificar que uma mudança de fato ocorreu. O foco da estimativa do ponto de mudança seria descrever a natureza e o nível de uma mudança já conhecida \citep{aminikhanghahi2017survey}.
+
+Alguns exemplos de aplicação da detecção de ponto de mudança são, no monitoramento de condições médicas, como por exemplo o monitoramento de frequência cardíaca e o eletrocardiograma para descobrir, em tempo real, se o paciente tem alguma doença fisiológica. Outros estudos baseados em problemas médicos específicos são de problemas no sono, epilepsia, interpretação de imagem de uma ressonância magnética e o entendimento de atividades cerebrais. Outras aplicações são no campo de mudanças climáticas, reconhecimento de fala e análise de imagens \citep{aminikhanghahi2017survey}.
+
+Muitos algoritmos de aprendizado de máquina foram projetados e adaptados para a detecção de pontos de mudança. Incluindo métodos supervisionados e não supervisionados que são escolhidos dependendo do resultado esperado do algoritmo \citep{aminikhanghahi2017survey}. 
+
+Nesse trabalho, faz-se uso do método seminal de detecção de pontos de mudança (SCP) . Em resumo, dado uma série temporal y, um modelo é ajustado e são identificadas suas anomalias a partir dos resíduos presentes, após isso, gera-se uma nova série contendo as médias móveis da série antiga com \textit{n} termos. Em seguida elimina-se as anomalias (\textit{outliers}) na hora da detecção dos eventos, e é feito a análise das médias móveis através das janelas de observações geradas. A detecção de pontos de mudança então é feita com essas análise das médias móveis, onde quando é encontrado uma mudança na média móvel é gerado o ponto de mudança \citep{guralnik1999event}.
+
+\section{Decomposição de Séries Temporais}
+
+Uma série temporal pode possuir três componentes, a tendência (Td), sazonalidade (Sz) e a variação aleatória denominada de ruído branco (Rb). É comum que o estudo destes componentes seja feito separadamente, removendo a dependência uns dos outros \citep{latorre2001analise}.
+
+A tendência é o comportamento de longo prazo da série, que pode ser causada pelo crescimento populacional, mudança gradual de hábitos de consumo, ou qualquer outro aspecto que afete a variável de interesse no longo prazo. Os objetivos de sua identificação são, avaliar o seu comportamento para utilizá-lo em previsões, removê-la da série para facilitar a visualização das outras componentes, ou ainda identificar o nível da série (o valor ou faixa típica de valores que a variável pode assumir) \citep{IneUfsc}.
+
+A sazonalidade é um componente que baseia-se em um fenômeno sazonal, que ocorre regularmente em intervalos fixos de tempo. Por exemplo, é natural que a venda de ovos da Páscoa seja maior em abril e a venda de panetones aumente em dezembro. Para descobrir se existe sazonalidade na série é necessário realizar uma análise espectral para identificar um padrão de tempo \citep{latorre2001analise}. O ruído branco é definido como uma sequência de variáveis aleatórias independentes, distribuídas identicamente, sendo um grande exemplo de um processo estacionário \citep{bezerra2006apostila}. 
+
+Existem algumas abordagens para realização da decomposição de uma série temporal. Um dos métodos mais conhecidos é o \textit{Seasonal and Trend decomposition using Loess} (STL) que usa decomposição sazonal. A decomposição separa as componentes de sazonalidade e tendência dos valores "observados" \:e deixa os resíduos para detecção de anomalias. O usuário pode controlar dois parâmetros: frequência e tendência. O parâmetro de frequência ajusta o componente sazonal que é removido dos valores "observados". O parâmetro de tendência ajusta a janela de tendência (parâmetro t.window de stl()) que é usado \citep{cleveland1990stl}. Esses parâmetros podem ser fornecidos como durações baseadas no tempo, valores numéricos, ou "auto", que predetermina a frequência e/ou tendência com base na escala da série temporal fornecida  \citep{EventDetect}.
+
+\section{Regressão Linear}
+
+O objetivo da análise de regressão é construir modelos matemáticos que descrevem ou explicam as relações que podem existir entre variáveis. O caso mais simples é quando há apenas duas variáveis como por exemplo, altura e peso, tamanho populacional e tempo, temperatura e pressão de um certo volume de gás etc. Se tiver \textit{n} pares de observações $(x_i, y_i)(i = 1,2,...,n)$, podemos traçar esses pontos, fornecendo um tipo de diagrama, e assim sendo possível traçar a regressão linear. O modelo de regressão de duas variáveis mais simples é a linha reta, e assume-se que o leitor já encontrou o ajuste de tal modelo \citep{seber2012linear}.
+
+É possível analisar a relação entre uma variável dependente com uma ou mais variáveis independentes. O método mais conhecido para realizar essa tarefa é o de regressão, existindo dois modelos desse método, o linear e o não-linear. No primeiro, procura-se mostrar um modelo que melhor explique, caso exista, a relação entre as variáveis inerentes a um dado fenômeno. Um exemplo é a representação gráfica x versus y, quando busca-se encontrar uma resposta, normalmente representada por y, quando y depender de uma única variável independente, nesse caso x. Já o segundo, é chamado na maioria das vezes como modelo mecanístico, quando as formulações de possíveis modelos são baseadas em considerações teóricas inerentes ao fenômeno que se tem interesse modelar \citep{mazucheli2002algumas}. 
+
+\section{Pré-Processamento}
+
+O pré-processamento é uma das etapas mais importantes da mineração de dados. Consiste em um aprofundamento no \textit{dataset} que será estudado e possui funcionalidades de captação, tratamento, organização e preparação dos dados. Transforma dados brutos em um formato compreensível e adequado para que possam ser aplicadas técnicas de mineração de dados \citep{goldschmidt2005data}. As subseções a seguir correspondem a alguns métodos utilizados no trabalho.
+
+A qualidade dos dados possui grande importância nos resultados a serem obtidos. Quanto pior forem os dados, pior serão os conhecimentos obtidos, como uma expressão muito utilizada na computação \textit{Garbage in, garbage out}, ou seja, ``\textit{lixo entra, lixo sai}''. Ou seja, dados ``sujos'' podem causar erros no procedimento de mineração, resultando em uma saída não confiável \citep{han_data_2011}.
+
+Uma vez que a maioria dos dados de aplicações reais são ruidosos, a melhor maneira de diminuir a poluição dos dados é ter um controle maior da entrada dos dados por meio de rotinas e testes. Os ruídos podem ser discrepâncias ou ser divergências, incompletude ou faltar informações e/ou inconsistência, apresentando diferenças semânticas entre os dados. Com o objetivo de reduzir esses ruídos faz-se uso das técnicas de limpeza dos dados. Assim, possíveis erros, \textit{outliers}, dados redundantes ou desconhecidos que não pertencem ao domínio podem ser reduzidos ou eliminados. 
+
+A transformação de dados é usada para converter ou consolidar os dados brutos em um formato especificado para atender as necessidades da pesquisa. Essas transformações podem ser feitas na estrutura do \textit{dataset}, como atributos da tabela, ou nos próprios valores dos registros e tuplas.
+
+\chapter{Trabalhos Relacionados} \label{sec:relacionados}
+
+O aleitamento materno e seu impacto na vida dos recém-nascidos tem sido um tema amplamente procurado por pesquisadores da área de saúde. Ao buscar a \textit{string} ``\textit{breastsfeeding neonatal mortality}'' no repositório Google Acadêmico, foram encontrados aproximadamente 72.000 resultados. Lendo os resumos, filtrando os resultados e utilizando a estratégia de \textit{snowballing}, foram selecionados aqueles que apresentam maior relação com o trabalho aqui proposto.
+ 
+\citet{boccolini2013breastfeeding} abriram uma discussão a partir de dados de diferentes países sobre a amamentação na primeira hora de vida e as taxas de mortalidade neonatal. Os dados foram retirados do \textit{Demographic and Health Surveys} (DHS), projeto financiado pela Agência de Desenvolvimento Internacional dos Estados Unidos (USAID) e pelos países participantes, que evidencia a taxa de mortalidade (número de mortes de recém nascidos com menos de 28 dias de vida a cada mil nascimentos) de 67 países distintos. Este estudo mostra que apesar dos diversos fatores de mortes infantis, em diversos países notou-se que de fato o aleitamento na primeira hora de vida diminuiu o índice de mortes, alguns desses países foram Gana e Nepal. Entretanto, por ser um estudo observacional não foi possível afirmar uma relação de causa e consequência entre os fatores estudados. No Brasil a amamentação na primeira hora é determinada essencialmente pela maternidade onde o parto ocorre. Existem hospitais que aderem a iniciativas que promovem o aleitamento. 
+ 
+\citet{boccolini2008fatores} observaram fatores associados para que o recém-nascido seja amamentado ou não na primeira hora de vida. O conjunto de práticas e rotinas do hospital onde ocorreu o nascimento, interfere no tempo até a primeira amamentação, dado que a fonte do financiamento do estabelecimento influencia na qualidade e eficácia do serviço prestado às mães.
+
+\citet{edmond2006delayed} falam sobre o início tardio da amamentação e o risco de mortalidade. O estudo foi feito em Gana, na África, mulheres de aldeias remotas e rurais no centro do país eram visitadas 1 vez por semana, e sempre que ocorria um nascimento era feito um acompanhamento para saber se era dado leite materno a criança. Ao final do estudo, constatou-se que a taxa de mortalidade pode-se reduzir em 16,3\% caso o neonato seja amamentado no primeiro dia de vida, e em até 22,3\% se for amamentado na primeira hora de vida.
+ 
+\citet{mullany2008breast} fizeram um estudo no Nepal, sul da Ásia, em cerca de 23 mil recém-nascidos. Assim como em Gana, foram feitas visitas periódicas para coletar dados. Aqui, por sua vez, foi observado que quando o neonato é amamentado parcialmente por leite materno, ou seja, recebe outros alimentos além de leite, tem maior chance de morte do que os neonatos que se alimentam exclusivamente de leite materno. 
+
+Em Sarlahi, distrito da zona de Janakpu de Nepal, é muito comum mães amamentarem o bebê com leite de cabra e búfalo para complementar a alimentação devido a cultura e até mesmo as condições. Todavia, \citet{mullany2008breast} fizeram análises em recém-nascidos que sobreviveram exclusivamente a 2 dias, podendo existir a possibilidade de alguns pais e responsáveis adiarem a amamentação devido a condições insalubres que não foram caracterizados pelos dados. Entretanto cerca de 85\% dos recém-nascidos de Nepal são amamentados em até 24 horas após o nascimento, o que é um alto e bom índice de aleitamento. Indicando esforços de saúde para que a prática do aleitamento seja feita e desempenha um papel importante na nutrição e sobrevivência dos neonatos. E por consequência ajuda no item 4 do Objetivo de Desenvolvimento do Milênio, estabelecido pelas Nações Unidas, que é a redução da mortalidade infantil.
+
+Outro assunto para ser abordado nos trabalhos relacionados são os estudos na área de detecção de eventos e séries temporais. Ao buscar as \textit{strings} ``\textit{event detection}'' e ``\textit{event detection time series}'' no repositório Google Acadêmico, foram encontrados aproximadamente 9.900 resultados. Lendo o resumo de alguns desses artigos e utilizando a estratégia de \textit{snowballing}, foram selecionados aqueles que apresentam maior relação com o trabalho aqui proposto.
+
+ \citet{guralnik1999event} estudam a detecção de evento em dados de séries temporais. Mais especificamente, detectar os pontos de mudanças da série. Primeiro foi determinado o número de pontos de mudança a serem descobertos e depois decidiu-se qual função seria usada para ajustar a curva no intervalo entre pontos de mudança sucessivos. Foi proposto um algoritmo iterativo que ajusta um modelo a um segmento de tempo e usa um critério de probabilidade para determinar se o segmento deve ser particionado ainda mais, ou seja, se ele contém novos pontos de mudança. Nesse algoritmo é feito uma combinação de técnicas de detecção de ponto de mudança e seleção de modelo. Para isso deve ser possível descrever os dados e os pontos de desvio de tal modelo. O resultado experimental mostra que o algoritmo é capaz de identificar corretamente os pontos de mudança nos casos em que a relação sinal/ruído não é muito baixa. Utilizando a medida de probabilidade a abordagem é mais robusta do que por inspeção visual de humanos.
+
+\citet{ke2007event} apresentam um método para detectar eventos em vídeos com muita informação. O vídeo é tratado como um volume espaço-temporal e os eventos são detectados usando seu descritor de forma volumétrica em combinação com um descritor de fluxo. Ao contrário dos métodos existentes baseados em forma, esse sistema não requer separação figura/fundo e, portanto, é mais aplicável a configurações do mundo real. Essa abordagem detecta eventos em situações difíceis contendo fundos dinâmicos altamente confusos. Este estudo enfatiza os aspectos de correspondência da detecção de eventos e demonstra um desempenho robusto em vídeos do mundo real.
+
+\chapter{Metodologia} \label{sec:metodologia}
+
+A metodologia deste trabalho visa verificar a relação entre eventos detectados na taxa de mortalidade neonatal com a existência de campanhas pró-aleitamento materno. Utiliza-se regressão linear para verificar se há pontos positivos ou negativos nessa relação. Com isso, é possível fazer análises em cima das séries temporais trabalhadas.
+
+As etapas da metodologia incluem a obtenção e pré-processamento das bases de dados (Seção \ref{sec:base-de-dados}), a definição do escopo da proposta (Seção \ref{sec:escopo}), a decomposição das séries temporais (Seção \ref{sec:decomposicao}), a aplicação dos métodos de detecção de eventos (Seção \ref{sec:eventos}), a aplicação da regressão linear (Seção \ref{sec:regressão}) e, por último, a descrição das análises realizadas (Seção \ref{sec:analises}).
+
+Todo o trabalho foi desenvolvido utilizando o R como ferramenta e ambiente para os estudos e algumas de suas bibliotecas de análises de anomalias em séries. Esta escolha se deu pois o R, por ser uma linguagem de programação interpretada possuindo um paradigma funcional, é muito polimórfica e altamente portátil. Além disso é conhecida por ser mais adequada para problemas estatísticos e sua facilidade para trabalhar com dados em massa, oferecendo uma gama de técnicas e funções estatísticas, criação de gráficos, modelagens, detecção de eventos, entre outros. O código utilizado para a pesquisa encontra-se no \textit{GitHub} \citep{GitHub}.
+
+No R, destacam-se três recursos utilizados, sem os quais não seria possível o desenvolvimento desse trabalho. A biblioteca do R \textit{anomalize}, baseada no método STL para a decomposição da série temporal em suas componentes (tendência, sazonalidade, resíduo e observado). O \textit{framework} Harbinger para análise e integração de métodos de detecção de eventos, usado para detecção de eventos \citep{sallesharbinger}. Por fim, a função do R chamada lm() para obter a regressão linear segmentada \citep{EventDetect}.
+
+
+\section{Base de Dados} \label{sec:base-de-dados}
+
+A base de dados foi extraída da Plataforma de Ciência de Dados aplicada à Saúde \citep{PCDS}, que pertence a \acr{FIOCRUZ}. Um \textit{dataset} obtido contém aproximadamente 120 atributos referentes ao Estabelecimentos de Saúde, Município e Unidade de Federação (Estados), assim como, número de nascimentos e óbitos sejam eles mensais, semestrais ou anuais (média móvel) \citep{PlataformaDadosSaude}.
+
+A Tabela \ref{tab:atributosestabs}, apresenta atributos que foram considerados mais relevantes para o domínio da pesquisa, dado que o foco é a taxa de mortalidade de cada estabelecimento de saúde. Com isso, os dados separados importantes para a criação da série temporal são, a taxa de mortalidade geral (\textit{tm\_neo\_mes\_cnes}) e a data, composta pelas variáveis de \textit{ano} e \textit{mes}. Além disso, para identificação de cada estabelecimento o CNES que na tabela é representado pela variável \textit{Estab}, e a variável \textit{mun\_MUNNOME} com informação do município de cada hospital do conjunto de dados. As taxas de mortalidade neonatal são calculadas utilizando o número de óbitos pelo número de nascimentos vezes 1000, indicando quantos morreram em 1000 que nasceram.
+
+\begin{table}[H]
+ \centering
+\begin{tabularx}{\textwidth}{lXl}
+\hline
+Atributo                   & Significado                                                             & Formato \\ \hline
+ano                        & Ano de competência da informação                                        & int  \\
+mes                        & Mês de competência da informação                                        & int  \\
+Estab                      & Código do estabelecimento de saúde conforme CNES                        & int  \\
+tm\_neo\_mes\_cnes         & Taxa de mortalidade neonatal mensal do estabelecimento de saúde         & double  \\
+mun\_MUNNOME               & Nome (acentuado, maiúsculas e minúsculas) do Município (padrão DOS, página de código 850) do estabelecimento & string  \\ \hline
+\end{tabularx}
+\captionof{table}{Atributos do \textit{dataset} de estabelecimentos}\label{tab:atributosestabs} 
+\end{table}                   
+
+As informações desse \textit{dataset} foram cedidas de um projeto chamado BASIS \citep{BASIS}. Porém, nesse \textit{dataset} não existem as informações com relação às campanhas pró-aleitamento materno. Sendo assim, para cada uma das três campanhas (Iniciativa Hospital Amigo da Criança, Banco de Leite Humano e Método Canguru) foi obtido uma tabela que relaciona os estabelecimentos de saúde pelo seu código com a data de credenciamento àquela campanha.
+
+No pré-processamento dos dados, o \textit{dataset} com a taxa de mortalidade mensal foi unido à tabela que contém as datas de credenciamento das campanhas de cada estabelecimento para que fossem encontrado os dados relevantes para o domínio da pesquisa. Também foram feitos ajustes nos dados, limpando dados irrelevantes, como por exemplo, dados referentes a mortalidade tardia ou precoce do recém nascido, coordenados de município, etc. Após a limpeza e ajustes os dados foram transformados em um \textit{dataframe} e compactados para ser aplicados as funções do R. Dado que o domínio da pesquisa é focado na mortalidade dos recém-nascidos, foram eliminados diversos atributos que não seriam importantes para as análises.
+
+\section{Escopo da Pesquisa} \label{sec:escopo}
+
+No R Studio, inicialmente, foi realizado uma análise preliminar com objetivo de melhor entender os dados e identificar as possibilidades de análises futuras. Para tanto, estudou-se, a partir da elaboração de gráficos e tabelas, o comportamento da taxa de mortalidade nos estados e regiões do Brasil. 
+
+A partir da análise preliminar, foi observado que alguns estabelecimentos de saúde não possuem registro histórico completo e que não estivessem com a data de credenciamento dentro do período da coleta de dados. Portanto, para esse estudo, foi feita uma filtragem para selecionar somente aqueles que tivessem registro histórico completo e que tivessem datas de credenciamento em alguma campanha no período de coleta dos dados (2006-2017). Ou seja, caso um hospital tenha pelo menos uma das 3 campanhas apresentadas (IHAC, BLH ou MC) com a data nesse intervalo, entra no domínio do estudo.
+
+Foram analisados, inicialmente, 472 estabelecimentos que tinham alguma campanha pró aleitamento. Após conferir quantos estabelecimentos continham a data de adesão às campanhas dentro do nosso limite, foram obtidos 156 estabelecimentos aptos. Com os dados prontos para as análises, foi feita uma análise individual de cada instituição, utilizando os pacotes e métodos de detecção de eventos.
+
+\section{Decomposição de Séries Temporais} \label{sec:decomposicao}
+
+Neste trabalho, a detecção de pontos de mudança nas séries temporais de taxas de óbitos neonatais mensais é feita em cima apenas da componente de tendência das séries. Isso porque deseja-se observar as mudanças ocorridas considerando um contexto mais a longo prazo e não mudanças pontuais. Portanto, surge a necessidade de realizar a decomposição das séries em questão e, para tanto, fez-se uso da bilbioteca \textit{anomalize} o R.
+
+A função do \textit{anomalize} responsável pela decomposição da série temporal é a \textit{time\_decompose()}. Na função \textit{time\_decompose()} os parâmetros passados são ``\textit{data}'', que é a série temporal em si; o ``\textit{method}'' a ser utilizado; a ``\textit{frequency}'' para controlar o ajuste sazonal; e a ``\textit{trend}'' que controla a componente de tendência. Para atender aos objetivos desse trabalho, utilizou-se como dado de entrada as séries de taxa de mortalidade neonatal mensal, o método STL (decomposição sazonal), 12 meses para frequência sazonal (o que equivale a uma ano) e 60 meses (ou 5 anos) para obtenção da tendência. Dessa forma obtêm-se as séries temporais com as tendências das taxas de mortalidade neonatais para cada estabalecimento de interesse.
+
+É utilizado somente a tendência para calcular os pontos de mudança da série desde de que essa componente é a que se demonstra mais compatível com resultados que interessam à série, sendo ela a que possibilita a predição de resultados futuros. Para para detecção das anomalias, no entanto, utiliza-se a série temporal completa, com todas suas componentes, para evidenciar os pontos considerados como \textit{outliers}, que fogem do padrão da série e não deve ser considerado na análise.
+
+\section{Detecção de Eventos} \label{sec:eventos}
+
+Dois tipos de eventos foram detectados nas séries de interesse, as anomalias e os pontos de mudança. O objetivo de encontrar as anomalias é evidenciar no gráfico da série temporal esses dados que podem ser dados coletados erroneamente ou um ponto fora da curva que não influência na análise, se tornando uma limitação pesquisa. Os pontos de mudança nas curvas de tendência vão marcar pontos na série onde o comportamento de longo prazo das séries muda. Isso evidencia como a taxa de mortalidade tende a se comportar. Com isso, a análise da influência das campanhas pode ser mais tangível, dado que o evento detectado leva em consideração o comportamento da série como um todo, além de que o impacto de uma campanha em um hospital, pela lógica, pode ser mais observado no futuro, com o passar do tempo, com melhora das técnicas e aperfeiçoamento dos colaboradores do estabelecimento, não sendo uma mudança repentina.
+
+Para detecção de anomalias utilizou-se o método de normalização adaptativa com processos de normalizações, ajustes e desnormalizações em cima de uma janela observacional \citep{ogasawara2010adaptive}. Para detecção de pontos de mudanças usou-se o método seminal de detecção de eventos baseado também em janelas observacionais com ajustes e análises das das médias móveis de cada janela \citep{guralnik1999event}. Ambos os métodos foram acionados a partir do framework Harbinger \citep{sallesharbinger}.
+
+\begin{figure}[H]
+\hspace*{0.5in}\centering\subfloat{\includegraphics[width = 1.5in]{figuras/image.png}} \newline
+\hspace*{-1.0in}\subfloat[3794]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{ex_serie_tendencia.png}} 
+\hspace*{-1.0in}\subfloat[3794]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plot_com_serie.png}} \newline
+\caption{Gráficos Tendência X Série completa\label{figura:tendencia_vs_serie}}
+\end{figure}
+
+Na Figura \ref{figura:tendencia_vs_serie} é evidenciado com um comparativo o motivo de usar a componente de tendência para encontrar os eventos da série. O gráfico é do estabelecimento de \acr{CNES} 3794, sendo a primeira figura somente com a componente de tendência e a outra com a série completa com a todos suas outras componentes (ruído e sazonalidade). Na imagem da esquerda, os pontos de mudança detectados são quando o comportamento do gráfico muda no geral, usando a tendência, no primeiro \textit{changepoint} é possível ver que o gráfico vinha de uma queda e partir desse ponto ele estabilizou e ao chegar ao segundo ponto detectado ele volta a ter uma leve queda; já na imagem da direita, os eventos são detectados a partir da série completa com todas suas componentes não levando em consideração o comportamento da série como um todo e o que pode acontecer com a taxa no futuro, ou seja, não prevê um comportamento da taxa ao longo dos anos.
+
+Para obter os pontos de mudança foi a função \textit{seminalChangePoint} do Harbinger, os dados de entrada informados foram a série temporal em que a variável dependente é seu componente de tendência; o tamanho da janela de observação que divide a série temporal em faixas, foi dado como 13, com isso ficam 12 "faixas" que são 12 meses, dado que temos dados coletados mensalmente, com isso são analisados cada janela por suas médias móveis, removendo os \textit{outliers} para não interferir ao detectar o evento. 
+
+Para evidenciar nos gráficos os \textit{outliers} da série, no \textit{plot} aparece os números que passam do limite imposto de 50, são automaticamente escritos na borda em preto, caso este seja um ponto considerado fora da curva ele fica em vermelho. Para detectar esses pontos, utilizou-se a normalização adaptativa, tendo como entrada os dados de taxa de mortalidade da série temporal completa; também é passado o tamanho da janela de observações, que é 12 meses ou 1 ano; e o \textit{alpha} utilizado como 3.0 para ser o intervalo dos dados não anômalos, ou seja quanto menor for esse valor, vai diminuir esse intervalo, logo encontrará mais \textit{outliers}. 
+
+\section{Regressão Linear} \label{sec:regressão}
+
+Após a detecção dos eventos, com as datas dos pontos de mudança em mãos é feita uma regressão linear segmentada. Dita segmentada, pois são feitos \textit{subsets} da série temporal completa, se dividindo em cada data de \textit{changepoint} coletada. É calculada a regressão linear dessa subsérie com a função \textit{lm()}, que para efetuar o cálculo recebe como parâmetro uma variável independente, que no nosso caso é o tempo/data e uma variável dependente, que é a taxa de mortalidade neonatal. Após calculada e encontrada a reta de regressão de cada subsérie temporal, é feito a união de todas retas geradas da regressão no plot final da série temporal completa do estabelecimento.
+
+A Figura \ref{figura:exemploGráfico} é um exemplo de gráfico obtido a partir dos métodos explicados anteriormente. Nele é observado a série temporal completa, com seus pontos de mudança detectados (linhas vermelhas) a partir da sua componente de tendência. Percebe-se que a data de vinculação do estabelecimento em uma campanha específica, embora plotada na cor referente a campanha (sendo amarela, \acr{MC}; azul, \acr{IHAC}; e verde, \acr{BLH}), não interfere na ``quebra'' para o cálculo da regressão.
+
+\begin{figure}[H]
+\centering % para centralizarmos a figura
+\includegraphics[trim={0 0 0 1cm},clip,width = 15cm]{plots_final/geral/15245.png} % leia abaixo
+\caption{Exemplo de um gráfico com a regressão linear segmentada} \label{figura:exemploGráfico}
+\end{figure}
+
+\section{Análises} \label{sec:analises}
+
+Uma vez obtidos os eventos em cada estabelecimento de saúde, inicia-se o estudo da relação destes eventos com as campanhas adotadas. Para a realização desse estudo, foram feitas três análises em paralelo. A primeira análise visa quantificar o número de pontos de mudanças identificados nos grupos de estabelecimentos de saúde por campanha e período (Seção \ref{subsec:an1}). A segunda análise foca em observar padrões de cada campanha, observando os eventos em estabelecimentos de saúde (Seção \ref{subsec:an2}). A terceira busca evidenciar as diferenças das análises nas diferentes macrorregiões do Brasil Seção (\ref{subsec:an3}).
+
+\subsection{Análise \textit{Changepoints} x Tempo} \label{subsec:an1}
+
+Foi feita uma análise em relação à quantidade de \textit{changepoints} que ocorriam antes ou depois da data de credenciamento à alguma campanha. O levantamento feito verifica a quantidade de \textit{changepoints} encontrados em 6, 12 e 24 meses antes e depois a uma data de adesão. Foram escolhidos esses intervalos para poder ter uma visão do comportamento das séries ao longo do tempo, primeiramente em um impacto mais imediato, segundamente em um período não tão longe e nem tão perto da data de credenciamento, e por fim, chegar em impactos mais tardios. Busca-se, com isso, observar se há algum comportamento padrão do surgimento de pontos de mudanças nas séries temporais relacionadas com a campanha de pró-aleitamento materno especificamente.
+
+\subsection{Estudos de Caso} \label{subsec:an2}
+
+Foram feitos gráficos dos estabelecimentos usando as taxas de mortalidade geral separando-as pelas regiões do Brasil. Após isso, foram selecionados apenas os gráficos dos estabelecimentos que tinham informações que pudessem ser estudadas, como por exemplo, gráficos que não tenham taxa de mortalidade zerada, ou até mesmo muito baixas, e gráficos em que a série temporal não tenha sido influenciada por \textit{outliers}. Ou seja, os gráficos apresentados na avaliação experimental correspondem àqueles estabelecimentos que atendem aos critérios mencionados. Não coincidentemente, portanto, acabam sendo hospitais que possuem um registro contínuo e um número relativamente alto de nascimentos mensais.
+
+Primeiramente foram analisados quatro estabelecimentos de notoriedade regional, buscando o entendimento do comportamento geral das séries temporais analisadas. Sendo eles, o Instituto de Medicina Integral Professor Fernando Figueira (IMIP) de Recife que é reconhecido como uma das estruturas hospitalares mais importantes do País, sendo centro de referência assistencial em diversas especialidades médicas; o Instituto de Perinatologia da Bahia (IPERBA), referência em atendimento especializado à saúde da mulher e do recém-nascido; o Hospital e Maternidade São Lucas de Juazeiro do Norte e o Hospital da Mulher Maria José Dos Santos Stein, considerado o maior centro de referência em saúde da mulher da região do ABC paulista.
+
+As outras avaliações são feitas em conjunto de estabelecimentos que compartilhassem adesão à mesma campanha. Dessa forma, foi possível evidenciar padrões nos comportamentos das séries temporais com as campanhas específicas e seus pontos de mudança. 
+
+Todos os gráficos apresentados seguem as determinações descritas nas próximas linhas. O número nas legendas abaixo de cada gráfico equivalem ao Cadastro Nacional de Estabelecimentos de Saúde (CNES) do estabelecimento em questão. São usadas linhas na vertical das séries temporais, podendo ser das cores vermelha, azul, verde ou laranja, que significam, respectivamente, data de um ponto de mudança, data de adesão à campanha IHAC, data de adesão à campanha BLH e data de adesão ao MC. O eixo y foi limitado à 50, portanto se em um momento da série temporal o seu valor exceder ao limite, esse ponto será representado pelo número em cima do gráfico mostrando exatamente seu valor e naquela data. Quando esse valor é representado na cor vermelha, significa que ele foi marcado como um \textit{outlier} pelo método de detecção de anomalias. Quando ele está em preto significa que, embora exceda o valor de 50, ele não é considerado um \textit{outlier}.
+
+\subsection{Análise Regional} \label{subsec:an3}
+
+Devido aos resultados obtidos, uma questão levantada foi qual o impacto do tempo nas campanhas pró-aleitamento materno em relação às regiões do Brasil. Para essa análise, foi observado a aparição de pontos de mudança nas séries temporais dos estabelecimentos. Agrupando os estabelecimentos por região e separando esses grupos em impacto imediato, quando há um \textit{changepoint} de 1 a 6 meses antes ou depois da adesão de uma campanha, e tardio, quando há um \textit{changepoint} de 12 a 24 meses antes ou depois da adesão de uma campanha.
+
+% ##### define colors
+\definecolor{azul}{RGB}{211,211,211}
+% ##### FIM define colors
+
+
+% ######## init table ########
+\begin{table}[H]
+
+ \centering
+% distancia entre a linha e o texto
+ {\renewcommand\arraystretch{1.25}
+ \begin{tabular}{ l l l }
+  \cline{1-1}\cline{2-2}\cline{3-3}
+  \rowcolor{azul}
+    \multicolumn{3}{|c|}{\textbf{BLH (1-6 meses)}}
+  \\  
+  \cline{1-1}\cline{2-2}\cline{3-3}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{Região}} &
+    \multicolumn{1}{|c|}{\textbf{Changepoints}} &
+    \multicolumn{1}{|c|}{\textbf{Valor Relativo}}
+  \\  
+  \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Centro-Oeste} &
+    \multicolumn{1}{|c|}{4/6} &
+    \multicolumn{1}{|c|}{0,67}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Sudeste} &
+    \multicolumn{1}{|c|}{3/20} &
+    \multicolumn{1}{|c|}{0,15}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Sul} &
+    \multicolumn{1}{|c|}{2/9} &
+    \multicolumn{1}{|c|}{0,22}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Norte} &
+    \multicolumn{1}{|c|}{3/5} &
+    \multicolumn{1}{|c|}{0,6}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Nordeste} &
+    \multicolumn{1}{|c|}{1/13} &
+    \multicolumn{1}{|c|}{0,076}
+  \\  
+  \hline
+
+ \end{tabular} }
+ \captionof{table}{Análise Regional com BLH de 1 a 6 meses}
+\label{tab:BLH1-6} 
+\end{table}
+
+% ######## init table ########
+\begin{table}[H]
+
+ \centering
+% distancia entre a linha e o texto
+ {\renewcommand\arraystretch{1.25}
+ \begin{tabular}{ l l l }
+  \cline{1-1}\cline{2-2}\cline{3-3}
+  \rowcolor{azul}
+    \multicolumn{3}{|c|}{\textbf{IHAC (1-6 meses)}}
+  \\  
+  \cline{1-1}\cline{2-2}\cline{3-3}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{Região}} &
+    \multicolumn{1}{|c|}{\textbf{Changepoints}} &
+    \multicolumn{1}{|c|}{\textbf{Valor Relativo}}
+  \\  
+  \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Centro-Oeste} &
+    \multicolumn{1}{|c|}{1/3} &
+    \multicolumn{1}{|c|}{0,33}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Sudeste} &
+    \multicolumn{1}{|c|}{3/19} &
+    \multicolumn{1}{|c|}{0,16}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Sul} &
+    \multicolumn{1}{|c|}{1/5} &
+    \multicolumn{1}{|c|}{0,2}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Norte} &
+    \multicolumn{1}{|c|}{1/8} &
+    \multicolumn{1}{|c|}{0,125}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Nordeste} &
+    \multicolumn{1}{|c|}{2/7} &
+    \multicolumn{1}{|c|}{0,285}
+  \\  
+  \hline
+
+ \end{tabular} }
+ \captionof{table}{Análise Regional com IHAC de 1 a 6 meses}
+\label{tab:IHAC1-6} 
+\end{table}
+
+% ######## init table ########
+\begin{table}[H]
+
+ \centering
+% distancia entre a linha e o texto
+ {\renewcommand\arraystretch{1.25}
+ \begin{tabular}{ l l l }
+  \cline{1-1}\cline{2-2}\cline{3-3}
+  \rowcolor{azul}
+    \multicolumn{3}{|c|}{\textbf{MC (1-6 meses)}}
+  \\  
+  \cline{1-1}\cline{2-2}\cline{3-3}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{Região}} &
+    \multicolumn{1}{|c|}{\textbf{Changepoints}} &
+    \multicolumn{1}{|c|}{\textbf{Valor Relativo}}
+  \\  
+  \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Centro-Oeste} &
+    \multicolumn{1}{|c|}{0/6} &
+    \multicolumn{1}{|c|}{0}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Sudeste} &
+    \multicolumn{1}{|c|}{8/42} &
+    \multicolumn{1}{|c|}{0,19}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Sul} &
+    \multicolumn{1}{|c|}{2/12} &
+    \multicolumn{1}{|c|}{0,166}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Norte} &
+    \multicolumn{1}{|c|}{2/5} &
+    \multicolumn{1}{|c|}{0,4}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Nordeste} &
+    \multicolumn{1}{|c|}{3/24} &
+    \multicolumn{1}{|c|}{0,125}
+  \\  
+  \hline
+
+ \end{tabular} }
+ \captionof{table}{Análise Regional com MC de 1 a 6 meses}
+\label{tab:MC1-6} 
+\end{table}
+
+% ######## init table ########
+\begin{table}[H]
+
+ \centering
+% distancia entre a linha e o texto
+ {\renewcommand\arraystretch{1.25}
+ \begin{tabular}{ l l l }
+  \cline{1-1}\cline{2-2}\cline{3-3}
+  \rowcolor{azul}
+    \multicolumn{3}{|c|}{\textbf{BLH (12-24 meses)}}
+  \\  
+  \cline{1-1}\cline{2-2}\cline{3-3}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{Região}} &
+    \multicolumn{1}{|c|}{\textbf{Changepoints}} &
+    \multicolumn{1}{|c|}{\textbf{Valor Relativo}}
+  \\  
+  \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Centro-Oeste} &
+    \multicolumn{1}{|c|}{2/6} &
+    \multicolumn{1}{|c|}{0,33}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Sudeste} &
+    \multicolumn{1}{|c|}{8/20} &
+    \multicolumn{1}{|c|}{0,4}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Sul} &
+    \multicolumn{1}{|c|}{4/9} &
+    \multicolumn{1}{|c|}{0,44}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Norte} &
+    \multicolumn{1}{|c|}{3/5} &
+    \multicolumn{1}{|c|}{0,6}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Nordeste} &
+    \multicolumn{1}{|c|}{5/13} &
+    \multicolumn{1}{|c|}{0,38}
+  \\  
+  \hline
+
+ \end{tabular} }
+ \captionof{table}{Análise Regional com BLH de 12 a 24 meses}
+\label{tab:BLH12-24} 
+\end{table}
+
+% ######## init table ########
+\begin{table}[H]
+
+ \centering
+% distancia entre a linha e o texto
+ {\renewcommand\arraystretch{1.25}
+ \begin{tabular}{ l l l }
+  \cline{1-1}\cline{2-2}\cline{3-3}
+  \rowcolor{azul}
+    \multicolumn{3}{|c|}{\textbf{IHAC (12-24 meses)}}
+  \\  
+  \cline{1-1}\cline{2-2}\cline{3-3}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{Região}} &
+    \multicolumn{1}{|c|}{\textbf{Changepoints}} &
+    \multicolumn{1}{|c|}{\textbf{Valor Relativo}}
+  \\  
+  \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Centro-Oeste} &
+    \multicolumn{1}{|c|}{0/3} &
+    \multicolumn{1}{|c|}{0}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Sudeste} &
+    \multicolumn{1}{|c|}{7/19} &
+    \multicolumn{1}{|c|}{0,37}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Sul} &
+    \multicolumn{1}{|c|}{2/5} &
+    \multicolumn{1}{|c|}{0,4}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Norte} &
+    \multicolumn{1}{|c|}{4/8} &
+    \multicolumn{1}{|c|}{0,5}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Nordeste} &
+    \multicolumn{1}{|c|}{2/7} &
+    \multicolumn{1}{|c|}{0,285}
+  \\  
+  \hline
+
+ \end{tabular} }
+ \captionof{table}{Análise Regional com IHAC de 12 a 24 meses}
+\label{tab:IHAC12-24} 
+\end{table}
+
+% ######## init table ########
+\begin{table}[H]
+
+ \centering
+% distancia entre a linha e o texto
+ {\renewcommand\arraystretch{1.25}
+ \begin{tabular}{ l l l }
+  \cline{1-1}\cline{2-2}\cline{3-3}
+  \rowcolor{azul}
+    \multicolumn{3}{|c|}{\textbf{MC (12-24 meses)}}
+  \\  
+  \cline{1-1}\cline{2-2}\cline{3-3}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{Região}} &
+    \multicolumn{1}{|c|}{\textbf{Changepoints}} &
+    \multicolumn{1}{|c|}{\textbf{Valor Relativo}}
+  \\  
+  \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Centro-Oeste} &
+    \multicolumn{1}{|c|}{3/6} &
+    \multicolumn{1}{|c|}{0,5}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Sudeste} &
+    \multicolumn{1}{|c|}{12/42} &
+    \multicolumn{1}{|c|}{0,285}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Sul} &
+    \multicolumn{1}{|c|}{3/12} &
+    \multicolumn{1}{|c|}{0,25}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Norte} &
+    \multicolumn{1}{|c|}{1/5} &
+    \multicolumn{1}{|c|}{0,2}
+  \\  
+    \cline{1-1}\cline{2-2}\cline{3-3}
+    \multicolumn{1}{|c|}{Nordeste} &
+    \multicolumn{1}{|c|}{5/24} &
+    \multicolumn{1}{|c|}{0,20}
+  \\  
+  \hline
+
+ \end{tabular} }
+ \captionof{table}{Análise Regional com MC de 12 a 24 meses}
+\label{tab:MC12-24} 
+\end{table}
+
+Para os estabelecimentos da região Sudeste foram detectados mais pontos de mudança, mas por questões de visualização e comparação foi trabalhado com valores relativos, onde pega-se a quantidade de estabelecimentos com pontos de mudança encontrados nas faixas de impacto imediato e tardio de cada campanha divide-se pela quantidade de estabelecimentos gerais com suas respectivas campanhas. Com isso, foram encontrados os resultados observados nas Tabelas \ref{tab:BLH1-6}, \ref{tab:IHAC1-6}, \ref{tab:MC1-6}, \ref{tab:BLH12-24}, \ref{tab:IHAC12-24} e \ref{tab:MC12-24}. A partir dessas tabelas foram gerados os gráficos em setores apresentados na avaliação experimental.
+
+\chapter{Avaliação Experimental} \label{sec:resultados}
+
+\section{Análise \textit{Changepoints} x Tempo}
+
+Após ter os estabelecimentos definidos, foi feito uma análise para levantar a quantidade de campanhas aderidas de maneira geral. Tendo em vista que um estabelecimento pode ter mais de uma adesão, temos como resultado 89 adesões à campanha Canguru, 42 adesões à campanha IHAC e 53 adesões à campanha BLH.
+
+
+% ##### define colors
+\definecolor{azul}{RGB}{211,211,211}
+% ##### FIM define colors
+
+% ######## init table ########
+\begin{table}[H]
+
+ \centering
+% distancia entre a linha e o texto
+ {\renewcommand\arraystretch{1.25}
+ \begin{tabular}{ l l l }
+  \cline{1-1}\cline{2-2}
+  \rowcolor{azul}
+    \multicolumn{2}{|c|}{\textbf{Canguru}}
+  \\  
+  \cline{1-1}\cline{2-2}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{1-6 meses antes}} &
+    \multicolumn{1}{|c|}{\textbf{1-6 meses depois}}
+  \\  
+  \cline{1-1}\cline{2-2}
+    \multicolumn{1}{|c|}{9} &
+    \multicolumn{1}{|c|}{6}
+  \\  
+  \cline{1-1}\cline{2-2}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{1-12 meses antes}} &
+    \multicolumn{1}{|c|}{\textbf{1-12 meses depois}}
+  \\  
+  \cline{1-1}\cline{2-2}
+    \multicolumn{1}{|c|}{15} &
+    \multicolumn{1}{|c|}{10}
+  \\  
+  \cline{1-1}\cline{2-2}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{1-24 meses antes}} &
+    \multicolumn{1}{|c|}{\textbf{1-24 meses depois}}
+  \\  
+  \cline{1-1}\cline{2-2}
+    \multicolumn{1}{|c|}{31} &
+    \multicolumn{1}{|c|}{19}
+  \\  
+  \hline
+
+ \end{tabular} }
+ \captionof{table}{Quantidade de \textit{Changepoints} antes/depois da data de credenciamento no MC}
+\label{tab:Mãe Canguru Changepoints} 
+\end{table}
+
+
+% ######## init table ########
+\begin{table}[H]
+
+ \centering
+% distancia entre a linha e o texto
+ {\renewcommand\arraystretch{1.25}
+ \begin{tabular}{ l l l }
+  \cline{1-1}\cline{2-2}
+  \rowcolor{azul}
+    \multicolumn{2}{|c|}{\textbf{IHAC}}
+  \\  
+  \cline{1-1}\cline{2-2}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{1-6 meses antes}} &
+    \multicolumn{1}{|c|}{\textbf{1-6 meses depois}}
+  \\  
+  \cline{1-1}\cline{2-2}
+    \multicolumn{1}{|c|}{2} &
+    \multicolumn{1}{|c|}{6}
+  \\  
+  \cline{1-1}\cline{2-2}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{1-12 meses antes}} &
+    \multicolumn{1}{|c|}{\textbf{1-12 meses depois}}
+  \\  
+  \cline{1-1}\cline{2-2}
+    \multicolumn{1}{|c|}{5} &
+    \multicolumn{1}{|c|}{12}
+  \\  
+  \cline{1-1}\cline{2-2}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{1-24 meses antes}} &
+    \multicolumn{1}{|c|}{\textbf{1-24 meses depois}}
+  \\  
+  \cline{1-1}\cline{2-2}
+    \multicolumn{1}{|c|}{13} &
+    \multicolumn{1}{|c|}{24}
+  \\  
+  \hline
+
+ \end{tabular} }
+ \captionof{table}{Quantidade de \textit{Changepoints} antes/depois da data de credenciamento na campanha IHAC}
+\label{tab:IHAC Changepoints} 
+\end{table}
+
+
+% ######## init table ########
+\begin{table}[H]
+
+ \centering
+% distancia entre a linha e o texto
+ {\renewcommand\arraystretch{1.25}
+ \begin{tabular}{ l l l }
+  \cline{1-1}\cline{2-2}
+  \rowcolor{azul}
+    \multicolumn{2}{|c|}{\textbf{BLH}}
+  \\  
+  \cline{1-1}\cline{2-2}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{1-6 meses antes}} &
+    \multicolumn{1}{|c|}{\textbf{1-6 meses depois}}
+  \\  
+  \cline{1-1}\cline{2-2}
+    \multicolumn{1}{|c|}{7} &
+    \multicolumn{1}{|c|}{4}
+  \\  
+  \cline{1-1}\cline{2-2}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{1-12 meses antes}} &
+    \multicolumn{1}{|c|}{\textbf{1-12 meses depois}}
+  \\  
+  \cline{1-1}\cline{2-2}
+    \multicolumn{1}{|c|}{9} &
+    \multicolumn{1}{|c|}{6}
+  \\  
+  \cline{1-1}\cline{2-2}
+  \rowcolor{azul}
+    \multicolumn{1}{|c|}{\textbf{1-24 meses antes}} &
+    \multicolumn{1}{|c|}{\textbf{1-24 meses depois}}
+  \\  
+  \cline{1-1}\cline{2-2}
+    \multicolumn{1}{|c|}{18} &
+    \multicolumn{1}{|c|}{15}
+  \\  
+  \hline
+
+ \end{tabular} }
+ \captionof{table}{Quantidade de \textit{Changepoints} antes/depois da data de credenciamento na campanha BLH}
+ \label{tab:BLH Changepoints} 
+\end{table}
+
+Observando as tabelas acima pode-se tirar algumas conclusões, como por exemplo, na Tabela \ref{tab:Mãe Canguru Changepoints} é observado que ocorre mais \textit{changepoints} antes das datas de credenciamento da campanha do que depois, evidenciando o fato de que os estabelecimentos que aderem o Método Canguru tem um tempo de preparo e de modificações antes mesmo do credenciamento. Na Tabela \ref{tab:IHAC Changepoints} há mais \textit{changepoints} depois das datas de adesão, mostrando que na maioria das vezes há um impacto posterior ao credenciamento do IHAC. Já na Tabela \ref{tab:BLH Changepoints} o impacto da adesão ao BLH se mostra mais equilibrado.
+
+\section{Estudos de Caso}
+
+\begin{figure}[H]
+\hspace*{0.5in}\centering\subfloat{\includegraphics[width = 1.5in]{figuras/image.png}} \newline
+\hspace*{-1.0in}\subfloat[434]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/434.png}} 
+\hspace*{-1.0in}\subfloat[3794]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/3794.png}} \newline
+
+\hspace*{-1.0in}\subfloat[2562499]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/2562499.png}} 
+\hspace*{-1.0in}\subfloat[6020917]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/6020917.png}} \newline
+
+\caption{Gráficos de estabelecimentos de saúde notáveis\label{figura:estabs_relevantes}}
+\end{figure}
+
+Na Figura \ref{figura:estabs_relevantes} são apresentados alguns gráficos das séries temporais de estabelecimentos interessantes para serem analisados. O primeiro gráfico apresenta a taxa de mortalidade geral do Instituto de Medicina Integral Professor Fernando Figueira (IMIP) de Recife, em Pernambuco, com CNES 434. Esse gráfico ratifica a ideia da detecção de pontos de mudança antes da adesão à campanha MC. Pode-se observar que a regressão linear segmentada decresce até o ponto de mudança antes da adesão, mostrando que antes mesmo da implementação da campanha a taxa de mortalidade já começou a descer, se estabilizando em seguida.
+
+O segundo gráfico apresenta a taxa de mortalidade geral do Instituto de Perinatologia da Bahia, em Salvador, com CNES 3794. Nesse estabelecimento duas campanhas pró-aleitamento materno são aderidas, o BLH e o MC. Pode-se notar que o \textit{changepoint} acontece após a data de adesão do MC nesse estabelecimento, tendo em vista a Tabela \ref{tab:Mãe Canguru Changepoints}, esse acontecimento não é comum, já que a maioria dos \textit{changepoint} acontecem antes da adesão a essa campanha. Isso pode se dar ao fato de ter tido adesão à campanha BLH anteriormente.
+
+O terceiro gráfico apresenta a taxa de mortalidade geral do Hospital e Maternidade São Lucas de Juazeiro do Norte, em Ceará, com CNES 2562499. Nesse gráfico pode-se ver um bom exemplo do que é representado na Tabela \ref{tab:BLH Changepoints}, onde é mostrado que nos estabelecimentos com a campanha BLH a aparição dos \textit{changepoints} se mostram balanceados em relação à data de adesão, e nesse estabelecimento apareceu logo os dois exemplos de \textit{changepoints}, um antes à data de adesão e o outro depois. Nele é visto que a taxa de mortalidade aumenta no período da adesão à campanha, mostrando que a adesão à alguma campanha nem sempre é o suficiente para reduzir essa taxa, mas a partir do segundo ponto de mudança a regressão linear mostra um decréscimo. Isso indica que após um tempo da adesão da campanha, a taxa de mortalidade começa a cair gradualmente.
+
+O quarto gráfico apresenta a taxa de mortalidade geral do Hospital da Mulher Maria José Dos Santos Stein de Santo André, em São Paulo, com CNES 6020917. Como pode-se observar, esse estabelecimento aderiu duas campanhas pró-aleitamento materno, o BLH e IHAC. Como mostrado anteriormente, nem sempre ter uma campanha funcionando é o suficiente para reduzir a taxa de mortalidade, e nesse caso o BLH parece não ter surtido efeito até o IHAC ter sido aderido nesse estabelecimento. A partir disso, nota-se ter uma redução na taxa de mortalidade.
+
+\subsection{Estabelecimentos Método Canguru}
+
+\begin{figure}[H]
+\hspace*{0.5in}\centering\subfloat{\includegraphics[width = 1.5in]{figuras/image.png}} \newline
+\hspace*{-1.0in}\subfloat[3840]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/3840.png}} 
+\hspace*{-1.0in}\subfloat[4170]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/4170.png}} \newline
+
+\hspace*{-1.0in}\subfloat[9628]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/9628.png}} 
+\hspace*{-1.0in}\subfloat[2704900]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/2704900.png}} \newline
+
+\hspace*{-1.0in}\subfloat[3956369]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/3956369.png}} 
+\hspace*{-1.0in}\subfloat[2481286]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/2481286.png}} \newline
+\caption{Gráficos com MC\label{figura:plots_mc}}
+\end{figure}
+
+Na Figura \ref{figura:plots_mc} é apresentado alguns gráficos de estabelecimentos que aderiram o MC, com a intenção de ter uma análise geral dessas séries temporais e tentar encontrar padrões no comportamento delas com essa campanha. Pode-se observar que não há um padrão evidente, mas é corroborado o que é observado na Tabela \ref{tab:Mãe Canguru Changepoints}, já que a maioria desses gráficos mostram pontos de mudança anteriormente a data de adesão à campanha. Analisando individualmente as séries temporais dos estabelecimentos apresentados, é possível observar alguns comportamentos interessantes. No estabelecimento de CNES 3840, anteriormente a adesão da campanha a taxa de mortalidade vinha em um crescente se estabilizando no período de adesão. No de CNES 4170, não é detectado nenhum ponto de mudança perto do período de adesão à campanha, mas mesmo assim, a taxa de mortalidade vem decrescendo pouco a pouco, como mostrado pela reta da regressão linear. No gráfico com CNES 3956369, percebe-se que durante o período de credenciamento à campanha houve um aumento da taxa de mortalidade, que só depois veio a se estabilizar.
+
+\subsection{Estabelecimentos Campanha Iniciativa Hospital Amigo da Criança}
+
+\begin{figure}[H]
+\hspace*{0.5in}\centering\subfloat{\includegraphics[width = 1.5in]{figuras/image.png}} \newline
+\hspace*{-1.0in}\subfloat[9539]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/9539.png}} 
+\hspace*{-1.0in}\subfloat[2012480]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/2012480.png}} \newline
+
+\hspace*{-1.0in}\subfloat[2153882]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/2153882.png}} 
+\hspace*{-1.0in}\subfloat[2615835]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/2615835.png}} \newline
+
+\hspace*{-1.0in}\subfloat[6627595]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/6627595.png}} 
+\hspace*{-1.0in}\subfloat[4056752]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/4056752.png}} \newline
+\caption{Gráficos com campanha IHAC\label{figura:plots_ihac}}
+\end{figure}
+
+Na Figura \ref{figura:plots_ihac} são apresentados gráficos de estabelecimentos que aderiram a campanha IHAC. Pode-se observar que, mais uma vez, não há um padrão evidente mas é possível evidenciar o que é mostrado com a Tabela \ref{tab:IHAC Changepoints}, já que a maioria desses gráficos mostram que é detectado pontos de mudança posteriormente a data de adesão à campanha. No estabelecimento de CNES 2012480, pode-se observar que durante o período de adesão à campanha houve uma redução da taxa de mortalidade e que depois ela se estabilizou, mesmo com um ponto alto entre 2013 e 2015. No estabelecimento de CNES 2153882, é possível ver com a regressão linear que depois do ponto de mudança, onde é feito o credenciamento do IHAC, a taxa de mortalidade vem decrescendo, porém é observado um ponto bem alto em 2009. Este pode ser um período no qual ocorreram eventos que influenciaram na mortalidade dos neonatos e que podem não ter relação com a amamentação.
+
+\subsection{Estabelecimentos Campanha Banco de Leite Humano}
+
+\begin{figure}[H]
+\hspace*{0.5in}\centering\subfloat{\includegraphics[width = 1.5in]{figuras/image.png}} \newline
+\hspace*{-1.0in}\subfloat[9725]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/9725_dataCoincideComChangePoint.png}} 
+\hspace*{-1.0in}\subfloat[2082888]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/2082888.png}} \newline
+
+\hspace*{-1.0in}\subfloat[2290277]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/2290277.png}} 
+\hspace*{-1.0in}\subfloat[2306344]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/2306344.png}} \newline
+
+\hspace*{-1.0in}\subfloat[2497654]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/2497654.png}} 
+\hspace*{-1.0in}\subfloat[2562499]{\includegraphics[trim={0 0 0 1cm},clip,width = 4.5in]{plots_final/geral/2562499.png}} \newline
+\caption{Gráficos com campanha BLH\label{figura:plots_blh}}
+\end{figure}
+
+Na Figura \ref{figura:plots_blh} é apresentado alguns gráficos de estabelecimentos que aderiram a campanha BLH. No primeiro estabelecimento, de CNES 9725, é interessante observar que há um ponto de mudança com a mesma data da adesão à campanha. Nesse gráfico pode-se ver que até a adesão, a taxa de mortalidade vinha em uma crescente e que com a implementação da campanha começou a reduzir, podendo ser um exemplo em que a adesão à campanha pró-aleitamento materno tem um impacto positivo para a redução da taxa de mortalidade neonatal. No estabelecimento de CNES 2497654, pode-se observar que até o primeiro ponto de mudança a taxa de mortalidade veio reduzindo naturalmente, sem a influência de alguma campanha, e que no período onde o BLH é implementado a taxa de mortalidade vem aumentando, mostrando que nem sempre é necessário a campanha para se reduzir os índices de óbitos neonatais e que mesmo com alguma campanha não é garantido a redução desse índice. O estabelecimento de CNES 2562499 é um outro exemplo de aumento da taxa de mortalidade durante o período de adesão à campanha, mas que após um tempo essa taxa foi reduzindo gradualmente.
+
+\section{Análise Regional}
+
+Para o estudo da análise regional serão apresentados gráficos de setores nas Figuras \ref{figura:1-6} e \ref{figura:12-24} , a fim de ter uma visualização melhor dos dados, e assim, uma análise melhor. As figuras são dividas pelo tempo, sendo a Figura \ref{figura:1-6} de 1 a 6 meses antes ou depois, e a Figura \ref{figura:12-24} de 12 a 24 meses. Os gráficos são divididos pelas campanhas pró-aleitamento materno nas regiões brasileiras. As porcentagens dos gráficos são calculadas utilizando a coluna ``Valor Relativo'' das Tabelas \ref{tab:BLH1-6}, \ref{tab:IHAC1-6}, \ref{tab:MC1-6}, \ref{tab:BLH12-24}, \ref{tab:IHAC12-24} e \ref{tab:MC12-24}.
+
+\begin{figure}[H]
+\hspace*{-1.0in}\subfloat{\includegraphics[width = 4.5in]{pizza-final/blh-1-6.png}} 
+\hspace*{-1.0in}\subfloat{\includegraphics[width = 4.5in]{pizza-final/ihac-1-6.png}} \newline
+\centering\subfloat{\includegraphics[width = 4.5in]{pizza-final/mc-1-6.png}} 
+\caption{Quantidade de estabelecimentos por região que tiveram impacto imediato (1-6 meses antes ou depois)\label{figura:1-6}}
+
+\end{figure}
+
+\begin{figure}[H]
+\hspace*{-1.0in}\subfloat{\includegraphics[width = 4.5in]{pizza-final/blh-12-24.png}} 
+\hspace*{-1.0in}\subfloat{\includegraphics[width = 4.5in]{pizza-final/ihac-12-24.png}} \newline
+\centering\subfloat{\includegraphics[width = 4.5in]{pizza-final/mc-12-24.png}} 
+\caption{Quantidade de estabelecimentos por região que tiveram impacto tardio (12-24 meses antes ou depois)\label{figura:12-24}}
+
+\end{figure}
+
+Ao observar as Figuras \ref{figura:1-6} e \ref{figura:12-24} pode-se notar o impacto que o passar do tempo tem nas aparições de pontos de mudanças das séries temporais com as campanhas. No BLH o impacto tardio no Nordeste é bem maior que o impacto imediato, mostrando que nessa região o BLH tende a levar mais tempo para mostrar resultados significantes para a série temporal de seus estabelecimentos. Isso é diferente no Centro-Oeste, onde para a campanha BLH, o impacto imediato é maior que o tardio, mostrando que essa campanha age com mais velocidade que das outras regiões. Essa diferença também pode ser observada nas outras campanhas, como no MC, onde o Centro-Oeste não tem nenhum ponto de mudança durante os primeiros seis meses, porém se torna a maioria de doze a vinte quatro meses. Já no IHAC, acontece a mesma coisa com o Centro-Oeste, porém dessa vez ele é a maioria com impacto imediato e não tem participação tardiamente. Essas análises mostram que nas diferentes regiões as campanhas pró-aleitamento materno tem comportamentos diferentes, podendo até mesmo influenciar às mães na escolha de onde realizar o acompanhamento da sua gravidez.
+
+\chapter{Conclusões} \label{sec:parciais}
+
+Inicialmente foram feitas diversas análises para melhor entender o domínio do problema. Como a pesquisa tem foco em verificar o impacto das campanhas de pró-aleitamento materno na saúde do neonato, as informações trazidas pela FIOCRUZ foram analisadas de forma que as taxas de mortalidade de cada estabelecimento fossem associadas à adesão à alguma campanha. Por isso, foi filtrado apenas estabelecimentos de saúde que continham pelo menos uma campanha ligada a eles.
+Considerou-se estabelecimentos em todo o Brasil e também estudos de estabelecimento por região.
+
+Utilizando técnicas de detecção de eventos e séries temporais, foram plotados os gráficos das séries temporais da taxa de mortalidade geral dos estabelecimentos aptos. Isso tornou possível o melhor entendimento do comportamento da taxa de mortalidade neonatal ao longo do tempo, além de permitir a verificação se a adesão à alguma campanha tem influência na mudança de comportamento da série temporal, seja este crescente ou decrescente. Após isso, foram criados critérios para selecionar estabelecimentos a para analisados. Além disso, foi feito uma análise complementar sobre a quantidade de estabelecimentos por região, comparando o tempo de impacto entre as campanhas pró-aleitamento materno.
+
+Com isso, foi possível verificar que a adesão à alguma campanha pró-aleitamento materno não tem, na maioria das vezes, um impacto imediato na redução da taxa de mortalidade naquele momento. Isso não quer dizer que a adesão à campanha não tenha eficácia, mas que nem sempre ela é a solução dos problemas. Existem diversos fatores externos que podem ter influência na morte dos neonatos, como por exemplo, o surto de uma doença, o mal funcionamento de um equipamento do estabelecimento etc.
+
+Com a análise complementar é possível observar que em certas regiões o impacto das campanhas variam com o tempo, tendo campanhas que apresentam \textit{changepoints} imediatamente à sua adesão, mas que ao passar do tempo mais nenhum é registrado. O contrário também acontece, ou seja, apenas após passar algum tempo da data de adesão à alguma campanha que aparecem \textit{changepoints}.
+
+Logo, pode-se concluir que as campanhas que incentivam o aleitamento materno, por mais que tenham fundamentação para serem reconhecidos como importantes, nem sempre essa prática é o suficiente para reduzir a taxa de mortalidade neonatal, devido a diversos fatores externos que não é possível prever. Para melhor entendimento teria que ter uma análise mais aprofundada no estabelecimentos específicos para saber o motivo de um possível aumento da taxa de mortalidade ou divergências encontradas, pois a morte de um neonato pode se dar por diversos fatores que não estão no escopo da pesquisa.
+
+Existem limitações neste trabalho, principalmente inerentes aos dados e ao escopo proposto. Uma limitação que influencia na interpretação dos dados trata-se do mal coletamento de dados, onde estabelecimentos continham períodos de tempo com a taxa de mortalidade zerada ou muito baixas. Outra limitação é a grande quantidade de estabelecimentos com \textit{outliers}, o que influencia na regressão linear. Outra limitação são os fatores externos relacionado à mortalidade dos neonatos, influenciando a conclusão da pesquisa.
+
+Alguns trabalhos futuros que podem ser considerados para essa pesquisa são, analisar todo o histórico das causas de mortalidades neonatais de estabelecimentos específicos, para poder filtrar os fatores externos às mortes dos neonatos. Analisar os estabelecimentos por região, com o intuito de descobrir os estabelecimentos com mais impactos positivos de cada região. Mudança de parâmetros nos métodos utilizados, e utilização de outras funções de detecção de eventos, para ter uma comparação dos resultados obtidos. Outro trabalho futuro é preparar essa monografia para a formação de um artigo para alguma revista científica dessa área.
+
+\addcontentsline{toc}{section}{Referências Bibliográficas}
+\bibliography{references2}
+\bibliographystyle{apa}
+\label{bibfinalpage}
+
+\label{lastpage}\end{document}

@@ -1,0 +1,60 @@
+\section{Material preservado de versões anteriores}
+\label{sec:apendice_preservado}
+
+Este apêndice reúne conteúdo considerado relevante para a continuidade do projeto, mas que não deve ocupar o corpo principal do artigo nesta versão. O critério adotado foi preservar linhas de trabalho, descrições e resultados que podem ser reaproveitados depois, sem desviar o foco central da pergunta de pesquisa sobre detectabilidade temporal da adesão.
+
+\subsection{Linha complementar de modelagem contrafactual}
+
+Os textos em \texttt{Relatorio} e parte dos materiais mais recentes desenvolveram uma frente analítica diferente da linha principal deste artigo. Nessa frente, a pergunta central não era se a adesão era detectável por pontos de mudança, mas sim qual seria o efeito médio agregado das campanhas sobre a mortalidade neonatal em séries temporais consolidadas.
+
+Essa linha trabalhou com duas ideias principais:
+
+\begin{itemize}
+    \item uso de modelos ARIMA para gerar trajetórias esperadas da série na ausência de intervenção;
+    \item uso do pacote \texttt{CausalImpact} para comparar a série observada com uma trajetória contrafactual estimada.
+\end{itemize}
+
+Embora essa abordagem não responda diretamente à pergunta de precedência, coincidência e sucessão, ela continua relevante como possível análise complementar, especialmente se o projeto vier a incorporar uma segunda camada de avaliação causal ou quase-experimental.
+
+\todo{Se o aluno decidir manter essa trilha na monografia ou em texto futuro, será necessário reescrever todo o enquadramento para escala nacional, pois as versões anteriores estavam fortemente centradas no recorte do Rio de Janeiro.}
+
+\subsection{Informações descritivas sobre as iniciativas}
+
+As versões anteriores também traziam descrições mais extensas das campanhas e iniciativas pró-aleitamento. Parte desse conteúdo foi resumida no corpo principal do artigo, mas vale preservar os pontos abaixo para eventual reaproveitamento:
+
+\begin{itemize}
+    \item a IHAC exige mudanças formais de rotina, treinamento da equipe, apoio ao início precoce da amamentação e acompanhamento institucional;
+    \item os BLH envolvem infraestrutura, coleta, processamento, controle de qualidade e distribuição de leite humano, o que pode introduzir dinâmica temporal distinta da simples data de credenciamento;
+    \item o MC combina cuidado neonatal, contato pele a pele e fortalecimento do aleitamento, sendo plausível que sua implantação demande reorganização prévia do serviço antes da adesão formal.
+\end{itemize}
+
+Esses elementos são úteis para sustentar a interpretação substantiva dos resultados quando se observa maior proporção de pontos de mudança antes da adesão, como no MC, ou depois da adesão, como na IHAC.
+
+\subsection{Possíveis extensões analíticas}
+
+Os materiais antigos sugerem extensões que não entraram no \texttt{main.tex}, mas continuam úteis como agenda de continuidade:
+
+\begin{itemize}
+    \item estudos de caso com hospitais específicos e interpretação gráfica da série temporal;
+    \item análises regionais para verificar se o padrão de detectabilidade muda entre macrorregiões do Brasil;
+    \item comparação entre múltiplos detectores de evento no Harbinger;
+    \item combinação entre detectabilidade temporal e análise contrafactual agregada;
+    \item inclusão de covariáveis contextuais, como perfil assistencial do hospital, composição dos nascimentos e variáveis maternas.
+\end{itemize}
+
+\todo{Caso a análise regional volte a ser incorporada, ela deve entrar apenas como estratificação complementar. O argumento central do artigo deve continuar sendo a detectabilidade temporal da adesão em escala nacional.}
+
+\subsection{Lições dos documentos internos anteriores}
+
+Os documentos internos anteriores deixaram quatro lições importantes que merecem ser preservadas:
+
+\begin{enumerate}
+    \item O projeto já acumulou material suficiente para sustentar o domínio do problema; o principal desafio agora não é gerar mais texto introdutório, e sim afinar a pergunta de pesquisa.
+    \item Há risco constante de desvio de foco entre três perguntas distintas: efeito causal médio, associação temporal entre adesão e mudança, e predição de adesão futura. O artigo atual deve priorizar a segunda.
+    \item Os resultados ficam mais convincentes quando combinam tabela agregada e estudo de caso visual.
+    \item A defesa do ineditismo precisa comparar explicitamente a formulação atual com o TCC e com os relatórios anteriores do grupo, e não apenas com literatura externa.
+\end{enumerate}
+
+\subsection{Observação final}
+
+Este apêndice existe para evitar perda de trabalho já realizado. Ele não substitui o desenvolvimento do artigo principal, mas organiza o que merece ser mantido como memória útil do projeto.
