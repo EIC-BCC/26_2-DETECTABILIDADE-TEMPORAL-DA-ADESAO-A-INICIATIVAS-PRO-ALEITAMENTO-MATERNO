@@ -1,101 +1,93 @@
-# paper-dev
+# TCC Ichiro
 
-Repositório de trabalho para o artigo sobre detectabilidade temporal da adesão a iniciativas pró-aleitamento materno por meio de detecção de pontos de mudança, com escopo nacional.
+Repositório de apoio ao TCC sobre aleitamento materno, mortalidade neonatal e análise temporal de eventos.
 
-## Objetivo atual
+Os arquivos LaTeX do texto principal foram levados para o Overleaf. Este repositório agora serve principalmente para:
 
-O foco do projeto é responder, em escala Brasil, se a adesão a iniciativas como IHAC, BLH e Método Canguru deixa sinais detectáveis nas séries temporais hospitalares e se esses sinais tendem a ocorrer antes, no momento ou depois da data de credenciamento.
+- preservar dados, código e referências do projeto
+- registrar o que ainda falta fazer no TCC
+- manter histórico local de apoio à escrita e à análise
 
-## Estrutura das pastas
+## Estrutura atual
 
 ### `code/`
 
-Pasta principal de código. Todo o desenvolvimento novo deve acontecer aqui.
+Scripts e artefatos de análise em R.
 
-- `01-config.R`
-  Carrega pacotes, define caminhos e carrega a versão mais atual do Harbinger a partir de `C:/Git/dal/harbinger`.
-- `02-load-latest-data.R`
-  Localiza e carrega automaticamente a base analítica mais recente disponível em `data/`.
-- `03-prepare-analysis-base.R`
-  Padroniza a base, cria datas, marca eventos de credenciamento e prepara os dados para análise.
-- `04-build-series-by-hospital.R`
-  Constrói séries por `CODE_CNES` e gera a versão suavizada para detecção.
-- `05-run-harbinger-change-points.R`
-  Executa detectores de ponto de mudança do Harbinger.
-- `06-evaluate-and-summarize.R`
-  Avalia as detecções com tolerância temporal suave e consolida resumos por campanha.
-- `07-plot-case-studies.R`
-  Gera gráficos de hospitais e casos de interesse.
-- `08-run-pipeline.R`
-  Orquestra o pipeline completo.
-- `legacy/`
-  Histórico de códigos antigos preservado apenas para consulta. Não deve ser usado como base para novas alterações.
-- `README.md`
-  Documentação específica da pipeline de código.
+- preparar base analítica
+- construir séries temporais
+- rodar detectores de eventos e pontos de mudança
+- gerar tabelas, gráficos e estudos de caso
 
 ### `data/`
 
-Pasta das bases e artefatos de dados.
-
-- Deve conter a base analítica oficial do projeto.
-- Hoje existem arquivos históricos em `.csv`, `.RData`, `.pdf` e `.html`.
-- O fluxo novo tenta carregar automaticamente a base mais recente com perfil analítico.
-
-### `Temas-Aleitamento/`
-
-Pasta do artigo em LaTeX.
-
-- `main.tex`
-  Texto principal do artigo.
-- `apendice.tex`
-  Material preservado de versões anteriores que não deve entrar no corpo principal.
-- `main.pdf`
-  Compilação atual do artigo.
-- `references.bib`
-  Bibliografia usada no texto.
-- `figures/` e `texto/`
-  Figuras e material gráfico já existente.
+Bases de dados e arquivos auxiliares usados na análise.
 
 ### `references/`
 
-Materiais de apoio bibliográfico e documentos externos usados como referência do projeto.
+Materiais de apoio bibliográfico e documentos externos.
 
-### `TemaTemplate/`
+### `TCC-Ichiro/`
 
-Template LaTeX de apoio. Não é o documento ativo do artigo.
+Pasta reservada para materiais locais do TCC. No momento, o texto principal está sendo mantido no Overleaf.
 
-## Fluxo recomendado
+## O que ainda precisa ser feito no TCC
 
-1. Atualizar ou validar a base oficial em `data/`.
-2. Executar a pipeline em `code/` na ordem numérica ou chamar `08-run-pipeline.R`.
-3. Verificar as saídas geradas em `code/output/` quando o pipeline estiver operacional.
-4. Usar os resultados para alimentar tabelas, gráficos e estudos de caso no artigo em `Temas-Aleitamento/`.
+### Prioridade alta
 
-## Atividades pendentes
+- preencher os metadados finais no Overleaf: nome completo do aluno, orientador, coorientador e banca
+- revisar capa, folha de rosto, resumo e abstract
+- conferir se todas as figuras, tabelas e referências citadas aparecem corretamente no PDF final
+- fechar a versão final da introdução, metodologia, resultados e conclusão sem trechos provisórios
 
-### Dados
+### Texto e conteúdo
 
-- Definir explicitamente qual arquivo em `data/` será tratado como base nacional oficial.
-- Validar se a base escolhida cobre o Brasil inteiro e não apenas um recorte estadual.
-- Revisar consistência de datas de credenciamento, colunas de mortalidade e granularidade temporal.
+- fortalecer a justificativa e a motivação do problema
+- deixar explícita a pergunta de pesquisa e a hipótese principal
+- revisar a seção de trabalhos relacionados para destacar o diferencial do TCC
+- refinar a metodologia para explicar claramente:
+  - origem da base
+  - unidade de análise
+  - definição dos eventos
+  - critério de detecção
+  - interpretação temporal dos resultados
+- revisar a conclusão para separar:
+  - principais achados
+  - limitações
+  - trabalhos futuros
 
-### Código
+### Resultados
 
-- Testar a pipeline ponta a ponta em um ambiente com `Rscript` disponível no `PATH`.
-- Confirmar se o carregamento automático da base está escolhendo o arquivo correto.
-- Ajustar detectores e parâmetros do Harbinger para o cenário nacional.
-- Produzir saídas reprodutíveis em `code/output/`.
+- validar quais gráficos e tabelas entram na versão final
+- selecionar estudos de caso mais fortes e visualmente claros
+- conferir se os resultados descritos no texto batem com os números e figuras finais
+- decidir se resultados legados entram no corpo principal ou apenas como material suplementar
 
-### Artigo
+### Bibliografia
 
-- Fortalecer a seção de trabalhos relacionados.
-- Defender o ineditismo em comparação com TCC e relatórios anteriores do grupo.
-- Inserir estudos de caso visuais com hospitais selecionados.
-- Refinar a metodologia, especialmente a definição formal da tolerância temporal suave.
+- revisar consistência das referências no Overleaf
+- conferir nomes de autores, anos, títulos e periódicos
+- remover referências não citadas, se a versão final exigir
+- verificar se o estilo bibliográfico adotado no Overleaf é o desejado
 
-## Regras práticas
+### Formatação
 
-- Desenvolvimento novo de código: apenas em `code/`.
-- Documento ativo do artigo: apenas em `Temas-Aleitamento/`.
-- Códigos antigos: consultar em `code/legacy/`, sem reutilização direta sem refatoração.
-- Artefatos gerados temporariamente não devem ser mantidos fora das pastas do fluxo principal.
+- revisar numeração de capítulos, figuras, tabelas e apêndices
+- conferir sumário, lista de figuras e lista de tabelas
+- corrigir warnings de layout que afetem a apresentação final
+- validar se o template do CEFET ou da instituição está sendo seguido corretamente
+
+## Fluxo de trabalho recomendado
+
+1. Manter o texto principal no Overleaf.
+2. Usar este repositório para atualizar dados, código e referências.
+3. Quando houver mudança relevante em figuras, tabelas ou bibliografia, refletir isso no Overleaf.
+4. Antes da entrega final, fazer uma revisão cruzada entre:
+   - texto do Overleaf
+   - resultados gerados pelo código
+   - referências efetivamente usadas
+
+## Observações
+
+- O foco do repositório não é mais compilar localmente o TCC principal.
+- Se os fontes do Overleaf voltarem a ser versionados aqui, este `README` deve ser atualizado novamente.
