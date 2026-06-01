@@ -1,6 +1,8 @@
 config_path <- if (file.exists(file.path("code", "01-config.R"))) file.path("code", "01-config.R") else "01-config.R"
 source(config_path)
 
+# use UnifyMortalityData para unir todos os dados
+
 candidate_pattern <- "(dados|mortality|cefet|cnes).*(\\.csv|\\.rds|\\.RData)$"
 candidates <- list.files(
   data_dir,

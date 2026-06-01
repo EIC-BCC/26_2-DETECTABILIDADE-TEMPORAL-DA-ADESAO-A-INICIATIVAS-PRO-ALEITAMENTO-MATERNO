@@ -1,0 +1,29 @@
+29/04
+
+'Tamanho': todos os hospitais utilizados são 'grandes', não diferenciar entre eles
+Avaliar por localização geográfica (capital, estado, região)
+F1médio avaliar se diminuiu o F1 com o aumento do k para certa detecção e plotar
+
+
+04/05
+F1
+  diminuiu o F1 com o aumento do k
+  RAZÃO: média remove NA,
+  isso cria valores F1 médios com F1 pequenos para k maiores,
+  mas como o k menor é NA o F1 é removido, aumentando a média
+  
+  SOlUÇÃO: casos onde o modelo funciona pelo menos uma vez; dentro desses casos, NA vira 0
+  
+GEO - fazer
+  
+FUZZY - fazer
+
+
+
+
+15/05
+
+Estabelecimentos com mais de um credenciamento
+LOCF precisa?
+
+

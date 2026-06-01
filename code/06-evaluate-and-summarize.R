@@ -4,28 +4,41 @@ source(config_path)
 hospital_series <- load_object("hospital_series.rds")
 detections <- load_object("detections.rds")
 
-evaluate_one <- function(series_df, detection_obj, k_values = c(6, 12, 24)) {
-  if (is.null(detection_obj$detection)) {
-    return(tibble(
-      k = k_values,
-      precision = NA_real_,
-      recall = NA_real_,
-      f1 = NA_real_
-    ))
+evaluate_one <- function(
+    series_df,
+    detection_obj,
+    event_col,
+    k_values = c(6, 12, 24)
+) {
+  
+  truth <- series_df[[event_col]]
+  
+  if (
+    is.null(detection_obj$detection) ||
+    !any(truth, na.rm = TRUE)
+  ) {
+    return(
+      tibble(
+        k = k_values,
+        precision = NA_real_,
+        recall = NA_real_,
+        f1 = NA_real_
+      )
+    )
   }
 
   map_dfr(k_values, function(k) {
-    evaluation <- harbinger::evaluate(
-      harbinger::har_eval_soft(k = k),
+    evaluation <- daltoolbox::evaluate(
+      harbinger::har_eval_soft(sw_size = k),
       detection_obj$detection$event,
-      series_df$event_any
+      truth
     )
 
     tibble(
       k = k,
-      precision = evaluation$confMatrix$precision %||% NA_real_,
-      recall = evaluation$confMatrix$recall %||% NA_real_,
-      f1 = evaluation$confMatrix$f1 %||% NA_real_
+      precision = evaluation$precision %||% NA_real_,
+      recall = evaluation$recall %||% NA_real_,
+      f1 = evaluation$F1 %||% NA_real_
     )
   })
 }
@@ -46,12 +59,23 @@ classify_relative_position <- function(event_date, detected_dates, windows = c(6
   })
 }
 
+event_cols <- c(
+  IHAC = "event_IHAC",
+  BLH  = "event_BLH",
+  MC   = "event_MC"
+)
+
 evaluation_summary <- imap_dfr(detections, function(model_results, cnes) {
   series_df <- hospital_series[[cnes]]
 
   imap_dfr(model_results, function(detection_obj, model_name) {
-    evaluate_one(series_df, detection_obj) %>%
-      mutate(CODE_CNES = cnes, model = model_name, .before = 1)
+    
+    imap_dfr(event_cols,function(event_col, campaign) {
+      
+        evaluate_one(series_df, detection_obj, event_col) %>%
+          mutate(CODE_CNES = cnes, model = model_name, campaign = campaign, .before = 1)
+      }
+    )
   })
 })
 

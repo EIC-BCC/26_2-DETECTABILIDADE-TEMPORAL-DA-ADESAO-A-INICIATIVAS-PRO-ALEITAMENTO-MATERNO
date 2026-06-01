@@ -1,0 +1,1142 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+```{r}
+library(daltoolbox)
+library(harbinger) 
+library(ggplot2)
+library(dplyr)
+library(zoo)
+library(patchwork)
+```
+
+O arquivo foi organizado permitindo usar todos os blocos sequencialmente.
+
+Para utilizar é necessário ter os arquivos separados em uma pasta 'all_data', esse nome pode ser alterado no bloco em 'CarregaDados/Todos os Arquivos'.
+
+# Funções
+
+### Fun - CriaDataset
+
+```{r}
+cria_dataset <- function(df, cnes){
+  # escolhe hospital
+  data1 <- df[df$CODE_CNES == cnes, ]
+
+  # cria dataset
+  dataset <- data1[, c("data", "MORTALITY_NEO_ALL")]
+  
+  dataset$event <- FALSE
+  dataset$campanha <- NA
+  
+  # marca campanha
+  mes_BLH <- format(as.Date(data1$cred_BLH), "%Y-%m")
+  mes_IHAC <- format(as.Date(data1$cred_IHAC), "%Y-%m")
+  mes_MC <- format(as.Date(data1$cred_MC), "%Y-%m")
+  mes_dataset <- format(dataset$data, "%Y-%m")
+    
+  dataset$event[mes_dataset == mes_BLH] <- TRUE
+  dataset$campanha[mes_dataset == mes_BLH] <- 'BLH'
+  
+  dataset$event[mes_dataset == mes_IHAC] <- TRUE
+  dataset$campanha[mes_dataset == mes_IHAC] <- 'IHAC'
+  
+  dataset$event[mes_dataset == mes_MC] <- TRUE
+  dataset$campanha[mes_dataset == mes_MC] <- 'MC'
+  
+  return(dataset)
+}
+```
+
+### Fun - ChangePoint
+
+```{r}
+# CRIA PLOT HARBINGER
+analisa_eventos <- function(df, model = harbinger(), col, subt=""){
+
+  model <- fit(model, df[[col]])
+  detection <- harbinger::detect(model, df[[col]])
+  
+  plot <- har_plot(model, df[[col]], detection, df$event, idx=df$data)+ 
+    ggtitle(col, subtitle = subt)+
+    geom_vline(
+      data = df[df$event == TRUE, ],
+      aes(xintercept = data),
+      color = "blue",
+      linewidth = 0.4
+    )
+  
+  return(list(plot = plot, detection = detection))
+}
+```
+
+### Fun - Evaluation
+
+```{r}
+eval <- function(detection, df, k = 12, desc=""){
+  evaluation <- evaluate(har_eval_soft(k), detection$event, df$event)
+  
+  return(evaluation)
+}
+```
+
+### Fun - MédiaMóvel
+
+```{r}
+media_movel<- function(d1, k=12){
+  
+  mm_d1 <- d1 %>%
+      mutate(
+        MORTALITY_NEO_ALL = rollmean(MORTALITY_NEO_ALL, k = k, fill = 'extend', align = "right")
+      )
+  
+  return(mm_d1)
+}
+```
+
+### Fun - Save
+
+```{r}
+  # SAVE
+  fsave <- function(plot, c, w=14, h=7){
+    ggsave(
+      filename = paste0("plots/",c, ".png"),
+      plot = plot,
+      width = w,
+      height = h,
+      dpi = 300
+    )
+  }
+  
+```
+
+### Fun - my_har_ensamble
+
+```{r}
+#' @title Harbinger Ensemble
+#' @description
+#' Majority-vote ensemble across multiple Harbinger detectors with optional
+#' temporal fuzzification to combine nearby detections.
+#' @param ... One or more detector objects.
+#' @return A `my_har_ensemble` object
+#'
+#' @examples
+#' library(daltoolbox)
+#'
+#' # Load anomaly example data
+#' data(examples_anomalies)
+#'
+#' # Use a simple example
+#' dataset <- examples_anomalies$simple
+#' head(dataset)
+#'
+#' # Configure an ensemble of detectors
+#' model <- my_har_ensemble(hanr_arima(), hanr_arima(), hanr_arima())
+#' # model <- my_har_ensemble(hanr_fbiad(), hanr_arima(), hanr_emd())
+#'
+#' # Fit all ensemble members
+#' model <- fit(model, dataset$serie)
+#'
+#' # Run ensemble detection
+#' detection <- detect(model, dataset$serie)
+#'
+#' # Show detected events
+#' print(detection[(detection$event),])
+#'
+#' @references
+#' - Ogasawara, E., Salles, R., Porto, F., Pacitti, E. Event Detection in Time Series. 1st ed.
+#'   Cham: Springer Nature Switzerland, 2025. doi:10.1007/978-3-031-75941-3
+#'
+#' @importFrom stats quantile
+#' @export
+my_har_ensemble <- function(..., vote_ratio = 0.5) {
+  obj <- harbinger()
+  obj$models <- c(list(...))
+  
+  min_votes <- length(obj$models)*vote_ratio
+  obj$vote_threshold <- min_votes
+  obj$time_tolerance <- 0
+  
+  hutils <- harutils()
+  obj$har_outliers_check <- NULL
+  obj$har_fuzzify_detections <- hutils$har_fuzzify_detections_triangle
+  
+  class(obj) <- append("my_har_ensemble", class(obj))
+  return(obj)
+}
+
+#'@importFrom stats na.omit
+#'@exportS3Method fit my_har_ensemble
+fit.my_har_ensemble <- function(obj, serie, ...) {
+  if(is.null(serie)) stop("No data was provided for computation",call. = FALSE)
+  
+  if (is.null(obj$har_outliers_check)) {
+    hutils <- harutils()
+    obj$har_outliers_check <- hutils$har_outliers_checks_highgroup
+  }
+  
+  serie <- stats::na.omit(serie)
+  
+  for (i in 1:length(obj$models)) {
+    model <- obj$models[[i]]
+    model <- fit(model, serie)
+    obj$models[[i]] <- model
+  }
+  
+  return(obj)
+}
+
+#'@importFrom stats na.omit
+#'@exportS3Method detect my_har_ensemble
+detect.my_har_ensemble <- function(obj, serie, ...) {
+  if(is.null(serie)) stop("No data was provided for computation", call. = FALSE)
+  
+  obj <- obj$har_store_refs(obj, serie)
+  
+  values <- NULL
+  types <- NULL
+  for (i in 1:length(obj$models)) {
+    model <- obj$models[[i]]
+    detection <- detect(model, obj$serie)
+    
+    varname <- sprintf("v%d", i)
+    evt <- detection$event
+    attr(evt, "type") <- detection$type
+    if (is.null(values)) {
+      evt <- obj$har_fuzzify_detections(evt, obj$time_tolerance)
+      values <- as.double(evt)
+      types <- as.data.frame(attr(evt, "type"))
+    }
+    else {
+      evt <- obj$har_fuzzify_detections(evt, obj$time_tolerance)
+      values <- cbind(values, as.double(evt))
+      types <- cbind(types, attr(evt, "type"))
+    }
+  }
+  res <- rowSums(values) # Every method has 1 vote
+  events <- res >= obj$vote_threshold
+  type <- apply(types, 1, max)
+  
+  type[!events] <- ""
+  anomalies <- type == "anomaly"
+  change_point <- type == "changepoint"
+  
+  events <- obj$har_outliers(res)
+  events <- obj$har_outliers_check(events, res)
+  
+  anomalies <- anomalies & events
+  change_point <- change_point & events
+  
+  attr(anomalies, "threshold") <- attr(events, "threshold")
+  
+  
+  detection <- obj$har_restore_refs(obj, anomalies = anomalies, change_point = change_point, res = res)
+  
+  return(detection)
+}
+```
+
+# Carrega Dados
+
+## Todos os Arquivos
+
+```{r}
+# Caminho da pasta onde estão os arquivos RData
+pasta <- "all_data"
+
+# Listar todos os arquivos .RData
+arquivos <- list.files(pasta, pattern = "\\.RData$", full.names = TRUE)
+
+# Carregar, processar e juntar em um único data frame
+lista_dados <- lapply(arquivos, function(arq) {
+
+  # Carregar o arquivo em ambiente temporário
+  e <- new.env()
+  load(arq, envir = e)
+
+  # Extrair o objeto dentro do RData (apenas 1 objeto)
+  data_temp <- e[[ls(e)[1]]]
+
+  # Criar coluna data
+  data_temp$data <- as.Date(paste(data_temp$YEAR, data_temp$MONTH, "01", sep = "-"))
+
+  # Coluna origem com apenas o número do arquivo (posição fixa 22-23)
+  data_temp$origem <- substr(basename(arq), 22, 23)
+
+  return(data_temp)
+})
+
+# Juntar todos os data frames em um único
+dados <- do.call(rbind, lista_dados)
+
+# Remover objetos temporários
+rm(lista_dados, arquivos, pasta)
+
+```
+
+## Um arquivo
+
+```{r}
+# dados <- data[!is.na(data$cred_IHAC)
+#                   | !is.na(data$cred_BLH)
+#                   | !is.na(data$cred_MC), ]
+# 
+# #dados$MORTALITY_NEO_ALL[is.na(dados$MORTALITY_NEO_ALL)] <- 0
+# dados$data <- as.Date(paste(dados$YEAR, dados$MONTH, "01", sep = "-"))
+# 
+# rm(data)
+```
+
+# Filtros
+
+## REMOÇÃO - Existe evento
+
+```{r}
+n_antes <- length(unique(dados$CODE_CNES))
+
+  dados <- dados[
+    !is.na(dados$cred_IHAC)|
+      !is.na(dados$cred_BLH)|
+      !is.na(dados$cred_MC),
+  ]
+  
+n_depois <- length(unique(dados$CODE_CNES))
+
+cat(paste0("Antes: ", n_antes))
+cat(paste0("\nDepois: ", n_depois))
+cat(paste0("\ndif: ", n_antes - n_depois))
+cat(paste0("\nprop: ", (n_antes - n_depois)/n_antes ))
+```
+
+## Trim de dados válidos
+
+Intervalo do primeiro ao último que: `NU_LB_ALL != 0` ou `NU_DEATH_NEO_ALL != 0`
+
+```{r}
+dados_trimmed <- dados %>%
+
+  arrange(CODE_CNES, YEAR, MONTH) %>%
+  
+  # agrupa por CNES
+  group_by(CODE_CNES) %>% 
+  
+  group_modify(~ {
+    valid_rows <- which(.x$NU_LB_ALL != 0 | .x$NU_DEATH_NEO_ALL != 0)
+    
+    if(length(valid_rows) > 0){
+      .x[first(valid_rows):last(valid_rows), ]
+    } else {
+      .x[0, ]
+    }
+  }) %>%
+  
+  ungroup()
+```
+
+### REMOÇÃO - Existe evento dentro do intervalo válido (com dados)
+
+```{r}
+
+n_antes <- length(unique(dados_trimmed$CODE_CNES))
+
+dados_trimmed <- dados_trimmed %>%
+  group_by(CODE_CNES) %>%
+  mutate(
+    min_date = min(data, na.rm = TRUE),
+    max_date = max(data, na.rm = TRUE),
+
+    cred_valida = any(
+      (!is.na(cred_IHAC) & cred_IHAC >= min_date & cred_IHAC <= max_date) |
+      (!is.na(cred_BLH)  & cred_BLH  >= min_date & cred_BLH  <= max_date) |
+      (!is.na(cred_MC)   & cred_MC   >= min_date & cred_MC   <= max_date)
+    )
+  ) %>%
+  # mantém apenas CNES com ALGO válido
+  filter(cred_valida) %>%
+  select(-min_date, -max_date, -cred_valida) %>%
+  ungroup()
+
+n_depois <- length(unique(dados_trimmed$CODE_CNES))
+
+cat(paste0("Antes: ", n_antes))
+cat(paste0("\nDepois: ", n_depois))
+cat(paste0("\ndif: ", n_antes - n_depois))
+cat(paste0("\nprop: ", (n_antes - n_depois)/n_antes ))
+```
+
+## Análise
+
+Tabela de avaliação
+
++-----------+-----------------+-----------+-----------------------------------+---------------+
+|           | NASCIMENTO      | OBITO     | MORTALIDADE/RESULTADO             |               |
++===========+=================+===========+===================================+===============+
+| 1         | N = 0           | D = 0     | NA / equivalente a 0 (sem mortes) | ok            |
++-----------+-----------------+-----------+-----------------------------------+---------------+
+| 2         | N \> 0          | D = 0     | 0 / (sem mortes)                  | ok            |
++-----------+-----------------+-----------+-----------------------------------+---------------+
+| 3         | N = 0           | D \> 0    | NA / infinito (sem nasc)          | Problema      |
++-----------+-----------------+-----------+-----------------------------------+---------------+
+| 4         | N \> 0          | D \> 0    | M / normal (com casos)            |               |
++-----------+-----------------+-----------+-----------------------------------+---------------+
+| 4.a       | N \> 0 & N \> D | D \> 0    | M / 'nomal' ( \<1000) D/N \< 1    | ok            |
+|           |                 |           |                                   |               |
+|           |                 |           | Ex. 5/100 = 0.05 M = 50           |               |
++-----------+-----------------+-----------+-----------------------------------+---------------+
+| 4.b       | N \> 0 & N = D  | D \> 0    | M / 'nomal' ( =1000) D/N = 1      | mais ou menos |
+|           |                 |           |                                   |               |
+|           |                 |           | Ex. 5/5 = 1 M = 1000              |               |
++-----------+-----------------+-----------+-----------------------------------+---------------+
+| 4.c       | N \> 0 & N \< D | D \> 0    | M / 'anomal' ( \>1000) D/N \> 1   | estranho      |
+|           |                 |           |                                   |               |
+|           |                 |           | Ex. 6/3 = 2 M = 2000              |               |
++-----------+-----------------+-----------+-----------------------------------+---------------+
+
+: MORT = OBIT / NASC \* 1000
+
+#### Correção
+
+Quando `NU_LB_ALL == 0` e `NU_DEATH_NEO_ALL == 0`, -\> `MORTALITY_NEO_ALL == 0`
+
+```{r}
+dados_trimmed$MORTALITY_NEO_ALL <- with(dados_trimmed, ifelse(
+  NU_LB_ALL == 0 & NU_DEATH_NEO_ALL == 0, 
+  0,                          # Regra solicitada
+  MORTALITY_NEO_ALL           # Mantém o valor original
+))
+```
+
+### Proporção de zeros na TS
+
+#### Mortalidade NA
+
+```{r}
+
+k <- 0.125
+
+prop_zero <- dados_trimmed %>%
+  group_by(CODE_CNES) %>%
+  summarise(prop_zero = mean(is.na(MORTALITY_NEO_ALL)))
+
+# 2. Histograma
+ggplot(prop_zero, aes(x = prop_zero)) +
+  geom_histogram(
+    binwidth = 0.05,
+    fill = "skyblue",
+    color = "black"
+  ) +
+  stat_bin(
+    binwidth = 0.05,
+    geom = "text",
+    aes(label = after_stat(count)),
+    vjust = -0.5,
+    color = "black"
+  ) +
+  geom_vline(
+    xintercept = k,
+    color = "red",
+    linetype = "dashed",
+    linewidth = 1
+  ) +
+  annotate(
+    "text",
+    x = k,
+    y = 0,
+    label = paste0("k = ", k),
+    vjust = 1.2,
+    hjust = 1.1,
+    color = "red",
+    fontface = "bold"
+  ) +
+  labs(
+    #title = "Histograma da proporção de NA em MORTALITY_NEO_ALL por CODE_CNES",
+    x = "Proporção de NA",
+    y = "Frequência"
+  ) +
+  theme_minimal()
+##########################################
+
+
+# Filtrar CNES com proporção
+cnes_f <- prop_zero %>%
+  filter(prop_zero >= k) %>%
+  pull(CODE_CNES)
+
+print(paste("Número de CNES com >= 5% de zeros:", length(cnes_f)))
+
+# Filtrar dados originais apenas para esses CNES
+dados_filtrados <- dados_trimmed %>%
+  filter(CODE_CNES %in% cnes_f) %>%
+   mutate(MORTALITY_TRUNC = case_when(
+      MORTALITY_NEO_ALL > 100 ~ 100,                 # mortalidade muito alta
+      TRUE ~ MORTALITY_NEO_ALL                       # caso normal
+    ))|>
+  arrange(CODE_CNES, data)
+
+# Plot das séries temporais
+ggplot(dados_filtrados, aes(x = data, y = MORTALITY_TRUNC)) +
+  geom_line(color = "steelblue") +
+  geom_point(
+      data = subset(dados_filtrados, is.na(MORTALITY_NEO_ALL)),
+      aes(x = data, y = 0),
+      color = "red", shape = 4, size = 2, stroke = 1
+    ) +
+  facet_wrap(~ CODE_CNES, scales = "free_y") +
+  labs(
+    #title = paste0("CNES com ≥ ",k," de proporção de MORTALIDADE NA"),
+    x = "Data",
+    y = "MORTALITY_NEO_ALL"
+  ) +
+  theme_minimal()
+
+ggplot(dados_filtrados, aes(x = data, y = NU_LB_ALL)) +
+  geom_line(color = "steelblue") +
+  facet_wrap(~ CODE_CNES, scales = "free_y") +
+  labs(
+    title = paste0("CNES com ≥ ",k," de proporção de MORTALIDADE NA"),
+    x = "Data",
+    y = "NU_LB_ALL"
+  ) +
+  theme_minimal()
+
+ggplot(dados_filtrados, aes(x = data, y = NU_DEATH_NEO_ALL)) +
+  geom_line(color = "steelblue") +
+  facet_wrap(~ CODE_CNES, scales = "free_y") +
+  labs(
+    title = paste0("CNES com ≥ ",k," de proporção de MORTALIDADE NA"),
+    x = "Data",
+    y = "NU_DEATH_NEO_ALL"
+  ) +
+  theme_minimal()
+```
+
+#### Mortalidade 0
+
+```{r}
+
+k <- 0.875
+
+prop_zero <- dados_trimmed %>%
+  group_by(CODE_CNES) %>%
+  summarise(prop_zero = mean(MORTALITY_NEO_ALL == 0, na.rm = TRUE))
+
+# 2. Histograma
+ggplot(prop_zero, aes(x = prop_zero)) +
+  geom_histogram(
+    binwidth = 0.05,
+    fill = "skyblue",
+    color = "black"
+  ) +
+  stat_bin(
+    binwidth = 0.05,
+    geom = "text",
+    aes(label = after_stat(count)),
+    vjust = -0.5,
+    color = "black"
+  ) +
+  geom_vline(
+    xintercept = k,
+    color = "red",
+    linetype = "dashed",
+    linewidth = 1
+  ) +
+  annotate(
+    "text",
+    x = k,
+    y = 0,
+    label = paste0("k = ", k),
+    vjust = 1.2,
+    hjust = 1.1,
+    color = "red",
+    fontface = "bold"
+  ) +
+  labs(
+    #title = "Histograma da proporção de 0 em MORTALITY_NEO_ALL por CODE_CNES",
+    x = "Proporção de zeros",
+    y = "Frequência"
+  ) +
+  theme_minimal()
+###############################################
+
+# Filtrar CNES com proporção
+cnes_f <- prop_zero %>%
+  filter(prop_zero >= k) %>%
+  pull(CODE_CNES)
+
+print(paste("Número de CNES com >= 95% de zeros:", length(cnes_f)))
+
+# Filtrar dados originais apenas para esses CNES
+dados_filtrados <- dados_trimmed %>%
+  filter(CODE_CNES %in% cnes_f) %>%
+   mutate(MORTALITY_TRUNC = case_when(
+      MORTALITY_NEO_ALL > 100 ~ 100,                 # mortalidade muito alta
+      TRUE ~ MORTALITY_NEO_ALL                       # caso normal
+    ))|>
+  arrange(CODE_CNES, data)
+
+# Plot das séries temporais
+ggplot(dados_filtrados, aes(x = data, y = MORTALITY_TRUNC)) +
+  geom_line(color = "steelblue") +
+  geom_point(
+      data = subset(dados_filtrados, is.na(MORTALITY_TRUNC)),
+      aes(x = data, y = 0),
+      color = "red", shape = 4, size = 2, stroke = 1
+    ) +
+  facet_wrap(~ CODE_CNES, scales = "free_y") +
+  labs(
+    #title = paste0("CNES com ≥ ",k," de proporção de MORTALIDADE 0"),
+    x = "Data",
+    y = "MORTALITY_NEO_ALL"
+  ) +
+  theme_minimal()
+
+ggplot(dados_filtrados, aes(x = data, y = NU_LB_ALL)) +
+  geom_line(color = "steelblue") +
+  facet_wrap(~ CODE_CNES, scales = "free_y") +
+  labs(
+    title = paste0("CNES com ≥ ",k," de proporção de MORTALIDADE 0"),
+    x = "Data",
+    y = "NU_LB_ALL"
+  ) +
+  theme_minimal()
+
+ggplot(dados_filtrados, aes(x = data, y = NU_DEATH_NEO_ALL)) +
+  geom_line(color = "steelblue") +
+  facet_wrap(~ CODE_CNES, scales = "free_y") +
+  labs(
+    title = paste0("CNES com ≥ ",k," de proporção de MORTALIDADE 0"),
+    x = "Data",
+    y = "NU_DEATH_NEO_ALL"
+  ) +
+  theme_minimal()
+```
+
+## REMOÇÃO - Dados vagos
+
+```{r}
+# Mortalidade NA
+prop_zero <- dados_trimmed %>%
+  group_by(CODE_CNES) %>%
+  summarise(prop_zero = mean(is.na(MORTALITY_NEO_ALL)))
+
+cnes_filtro1 <- prop_zero %>%
+  filter(prop_zero >= 0.125) %>%
+  pull(CODE_CNES)
+
+
+n_antes <- length(unique(dados_trimmed$CODE_CNES))
+
+dados_final <- dados_trimmed|>filter(!(CODE_CNES %in% cnes_filtro1))
+
+n_depois <- length(unique(dados_final$CODE_CNES))
+
+cat(paste0("Antes: ", n_antes))
+cat(paste0("\nDepois: ", n_depois))
+cat(paste0("\ndif: ", n_antes - n_depois))
+cat(paste0("\nprop: ", (n_antes - n_depois)/n_antes ))
+
+###########################################
+# Mortalidade 0
+prop_zero <- dados_trimmed %>%
+  group_by(CODE_CNES) %>%
+  summarise(prop_zero = mean(MORTALITY_NEO_ALL == 0, na.rm = TRUE))
+
+cnes_filtro2 <- prop_zero %>%
+  filter(prop_zero >= 0.875) %>%
+  pull(CODE_CNES)
+
+###########################################
+
+n_antes <- length(unique(dados_final$CODE_CNES))
+
+dados_final <- dados_final|>filter(!(CODE_CNES %in% cnes_filtro2))
+
+n_depois <- length(unique(dados_final$CODE_CNES))
+
+cat(paste0("\nAntes: ", n_antes))
+cat(paste0("\nDepois: ", n_depois))
+cat(paste0("\ndif: ", n_antes - n_depois))
+cat(paste0("\nprop: ", (n_antes - n_depois)/n_antes ))
+
+```
+
+# Criação dos datasets
+
+```{r}
+models <- list(
+  hcp_binseg = hcp_binseg(Q=12),
+  hcp_cf_arima = hcp_cf_arima(12),
+  hcp_cf_ets   = hcp_cf_ets(12),
+  hcp_cf_lr    = hcp_cf_lr(12),
+  hcp_garch    = hcp_garch(12),
+  hcp_gft      = hcp_gft(),
+  hcp_pelt     = hcp_pelt(),
+  hcp_scp      = hcp_scp(12)
+)
+```
+
+### Lista de Datasets
+
+```{r}
+CNES <- unique(dados_final$CODE_CNES)
+
+# CRIA LISTA COM DATASETS DE CADA CNES
+dataset_list <- lapply(CNES, function(c) cria_dataset(dados_final, c))
+names(dataset_list) <- CNES
+
+# aplica LOCF em cada dataset
+dataset_list <- lapply(dataset_list, function(d) {
+  # LOCF na mortalidade
+  d$MORTALITY_NEO_ALL <- na.locf(d$MORTALITY_NEO_ALL, na.rm = FALSE)
+  
+  return(d)
+})
+
+CNES <- names(dataset_list)
+
+```
+
+#### Uso do LOCF para preencher NA
+
+```{r}
+lista_cnes <- unique(dados_final$CODE_CNES[is.na(dados_final$MORTALITY_NEO_ALL)])
+
+for(cnes in lista_cnes){
+  
+  dados_plot <- dados_final %>%
+    filter(CODE_CNES == cnes) %>%
+    arrange(YEAR, MONTH) %>%
+    mutate(
+      data = as.Date(paste(YEAR, MONTH, "01", sep = "-"))
+    )
+  
+  # imputação LOCF
+  dados_plot$MORTALITY_NEO_LOCF <- na.locf(dados_plot$MORTALITY_NEO_ALL, na.rm = FALSE)
+  
+  # gráfico original
+  p1 <- ggplot(dados_plot, aes(x = data, y = MORTALITY_NEO_ALL)) +
+    geom_line(color = "steelblue", linewidth = 0.9) +
+    geom_point(
+      data = subset(dados_plot, is.na(MORTALITY_NEO_ALL)),
+      aes(x = data, y = 0),
+      color = "red", shape = 4, size = 4, stroke = 1.3
+    ) +
+    labs(title = "Original com NA", x = "Data", y = "Mortalidade") +
+    theme_minimal()
+  
+  # gráfico imputado LOCF
+  p2 <- ggplot(dados_plot, aes(x = data, y = MORTALITY_NEO_LOCF)) +
+    geom_line(color = "darkgreen", linewidth = 0.9) +
+    labs(title = "Após LOCF", x = "Data", y = "Mortalidade") +
+    theme_minimal()
+  
+  # exibe lado a lado
+  print(p1 + p2)
+}
+
+rm(lista_cnes, dados_plot, p1, p2, cnes)
+```
+
+### Aplica média móvel
+
+```{r}
+mmset_list <- lapply(dataset_list, function(d) media_movel(d, k=12))  
+
+```
+
+# T2
+
+## Otimizado
+
+```{r}
+#CNES_sample <- sample(CNES,10)
+CNES_sample <- CNES
+```
+
+```{r}
+eval_results <- lapply(CNES_sample, function(c) {
+  # print(paste0("Processando CNES: ", c))
+  
+  mm_d1 <- mmset_list[[c]]
+  plots_list <- list()
+  eval_list <- list()
+  
+  for (model_name in names(models)) {
+    model <- models[[model_name]]
+    
+    res <- analisa_eventos(mm_d1, model, 'MORTALITY_NEO_ALL', model_name)
+    
+    if (!is.null(res)) {
+      plots_list[[model_name]] <- res$plot +
+        theme(plot.title = element_blank(), axis.ticks.y = element_blank())
+      
+      eval_list[[model_name]] <- eval(res$detection, mm_d1, k = 12, paste(c, model_name))
+    }
+  }
+  
+  # Gerar plot combinado
+  # if (length(plots_list) > 0) {
+  #   combined_plot <- wrap_plots(plots_list, ncol = 4, nrow = 2) +
+  #     plot_annotation(title = c)
+  #   
+  #   print(combined_plot)
+  #   # fsave(combined_plot, c)
+  # }
+  
+  # print("======================")
+
+  return(eval_list)
+})
+
+names(eval_results) <- CNES_sample
+```
+
+## Fuzzy
+
+```{r}
+# # Fuzzy Ensemble
+#######################
+# # Escolher melhores
+#######################
+# fuzzy_model = har_ensemble(hcp_binseg(Q=12),
+#                             hcp_cf_arima(12),
+#                             hcp_cf_ets(12),
+#                             hcp_cf_lr(12),
+#                             hcp_garch(12),
+#                             hcp_gft(),
+#                             hcp_pelt(),
+#                             hcp_scp(12))
+# fuzzy_model$time_tolerance <- 12
+```
+
+```{r}
+# eval_results <- lapply(CNES_sample, function(c) {
+#   print(paste0("Processando CNES: ", c))
+#   
+#   mm_d1 <- mmset_list[[c]]
+#   plots_list <- list()
+#   
+#   model <- fuzzy_model
+#   model_name <- 'fuzzy'
+#     
+#   res <- analisa_eventos(mm_d1, model, 'MORTALITY_NEO_ALL', model_name)
+#     
+#   if (!is.null(res)) {
+#     plots_list[[model_name]] <- res$plot +
+#       theme(plot.title = element_blank(), axis.ticks.y = element_blank())
+#       
+#     evaluation <- eval(res$detection, mm_d1, k = 12, paste(c, model_name))
+#     }
+#   
+#   print(res$plot)
+#   # fsave(combined_plot, c)
+#   print("======================")
+#   return(evaluation)
+# })
+# 
+# names(eval_results) <- CNES_sample
+```
+
+# Tabela de Resultados
+
+## GERANDO TABELA
+
+```{r}
+# Contadores globais
+total_descartados <- 0
+total_adicionados <- 0
+
+df_eval_summary2 <- do.call(
+  rbind,
+  lapply(names(eval_results), function(cnes_name) {
+    
+    modelos <- eval_results[[cnes_name]]
+    
+    results <- list()
+    descartados_cnes <- 0
+    
+    for (model_name in names(modelos)) {
+      
+      res <- modelos[[model_name]]
+      
+      # Condições de descarte
+      if (is.null(res) || is.null(res$F1) || is.nan(res$F1)) {
+        descartados_cnes <- descartados_cnes + 1
+        total_descartados <<- total_descartados + 1
+        next
+      }
+      
+      # Adiciona resultado válido
+      results[[length(results) + 1]] <- data.frame(
+        cnes = cnes_name,
+        modelo = model_name,
+        F1 = res$F1,
+        precision = res$precision,
+        recall = res$recall
+      )
+      
+      total_adicionados <<- total_adicionados + 1
+    }
+    
+    # imprime por CNES
+    # cat("\nCNES:", cnes_name,
+    #     "\n  Linhas descartadas:", descartados_cnes,
+    #     "\n  Linhas adicionadas:", length(results),
+    #     "\n--------------------------\n")
+    
+    # Se não houver resultados válidos, retornar NULL
+    if (length(results) == 0) return(NULL)
+    
+    # combinar
+    do.call(rbind, results)
+  })
+)
+
+# Impressões finais
+cat("\n==============================\n")
+cat("TAMANHO TOTAL DA TABELA FINAL:", nrow(df_eval_summary2), "\n")
+cat("TOTAL DE LINHAS DESCARTADAS   :", total_descartados, "\n")
+cat("==============================\n")
+
+rm( total_adicionados, total_descartados)
+
+```
+
+## DEFININDO MÉTRICAS
+
+```{r}
+
+# Tabela agregada por modelo
+tabelas_modelos <- df_eval_summary2 %>%
+  group_by(modelo) %>%
+  summarise(
+    mean_F1 = mean(F1, na.rm = TRUE),
+    sd_F1 = sd(F1, na.rm = TRUE),
+    
+    mean_precision = mean(precision, na.rm = TRUE),
+    sd_precision = sd(precision, na.rm = TRUE),
+    
+    mean_recall = mean(recall, na.rm = TRUE),
+    sd_recall = sd(recall, na.rm = TRUE)
+  )
+
+
+# Ordenar por F1 decrescente
+ranked <- tabelas_modelos[order(-tabelas_modelos$mean_F1), ]
+
+# Separar CF e não CF
+cf_models  <- ranked[grepl("cf", ranked$modelo), ]
+non_cf     <- ranked[!grepl("cf", ranked$modelo), ]
+
+# -------- FUNÇÃO PARA CRITÉRIO DE DESEMPATE -------- #
+# F1 maior → sd menor → recall maior → precision maior
+ranking_key <- function(df) {
+  with(df, order(-mean_F1, sd_F1, -mean_recall, -mean_precision))
+}
+
+# -------- SELEÇÃO DO MELHOR CF -------- #
+best_cf <- cf_models[ranking_key(cf_models)[1], , drop = FALSE]
+
+# -------- SELEÇÃO DOS 3 MELHORES NÃO CF -------- #
+top3_non_cf <- non_cf[ranking_key(non_cf)[1:3], , drop = FALSE]
+
+# -------- TABELA FINAL -------- #
+final_selection <- rbind(best_cf, top3_non_cf)
+
+print(ranked)
+print(final_selection)
+
+rm( ranked, cf_models, non_cf, best_cf, top3_non_cf )
+```
+
+# FUZZY COM MODELOS SELECIONADOS
+
+```{r}
+# 1️ Lista dos nomes dos modelos selecionados
+selected_models_names <- final_selection$modelo
+
+# 2️ Mapear nomes para funções dos modelos
+model_functions <- list(
+  hcp_binseg  = function(k) hcp_binseg(Q = k),
+  hcp_cf_arima= function(k) hcp_cf_arima(k),
+  hcp_cf_ets  = function(k) hcp_cf_ets(k),
+  hcp_cf_lr   = function(k) hcp_cf_lr(k),
+  hcp_garch   = function(k) hcp_garch(k),
+  hcp_gft     = function() hcp_gft(),
+  hcp_pelt    = function() hcp_pelt(),
+  hcp_scp     = function(k) hcp_scp(k)
+)
+
+# 3️ Criar objetos dos modelos selecionados
+selected_model_objects <- lapply(selected_models_names, function(m) {
+  if (m %in% c("hcp_gft", "hcp_pelt")) {
+    model_functions[[m]]()        # modelos sem parâmetro
+  } else {
+    model_functions[[m]](k = 12)  # modelos com parâmetro k=12
+  }
+})
+
+# 4️ Criar o fuzzy ensemble com apenas os modelos escolhidos
+fuzzy_model <- do.call(my_har_ensemble, c(selected_model_objects, vote_ratio = 0.33))
+fuzzy_model$time_tolerance <- 12
+#fuzzy_model$vote_threshold
+
+# 5️ Avaliar o fuzzy ensemble para cada CNES
+eval_results <- lapply(CNES_sample, function(c) {
+  # cat("Processando CNES:", c, "\n")
+  
+  mm_d1 <- mmset_list[[c]]
+  
+  # Usar analisa_eventos que já sabe lidar com fuzzy_model
+  res <- analisa_eventos(mm_d1, fuzzy_model, 'MORTALITY_NEO_ALL', 'fuzzy')
+  
+  evaluation <- NULL
+  if (!is.null(res) && !is.null(res$detection)) {
+    # Garantir que estamos passando o objeto correto para eval
+    detection_obj <- res$detection
+    evaluation <- eval(detection_obj, mm_d1, k = 12, paste(c, 'fuzzy'))
+    
+    # Plot (opcional)
+    # if (!is.null(res$plot)) {
+    #   plot_fuzzy <- res$plot +
+    #     ggtitle(paste("CNES:", c)) +
+    #     theme(axis.ticks.y = element_blank())
+    #   print(plot_fuzzy)
+    # }
+
+  }
+  
+  # cat("======================\n")
+  return(evaluation)
+})
+
+names(eval_results) <- CNES_sample
+
+rm( selected_model_objects, selected_models_names, model_functions )
+
+```
+
+## Avaliação Fuzzy
+
+```{r}
+df_eval_summary_fuzzy <- do.call(rbind, lapply(names(eval_results), function(cnes_name) {
+  
+  res <- eval_results[[cnes_name]]
+  
+  # Se não houver resultado, retorna NA para esse CNES
+  if (is.null(res)) {
+    return(
+      data.frame(
+        cnes       = cnes_name,
+        modelo     = "fuzzy_ensemble",
+        F1         = NA_real_,
+        precision  = NA_real_,
+        recall     = NA_real_
+      )
+    )
+  }
+  
+  if (!is.nan(res$F1)) {  # Verifica se o F1 não é NaN
+    return(data.frame(
+      cnes = cnes_name,
+      modelo = "fuzzy_ensemble",
+      F1 = res$F1,
+      precision = res$precision,
+      recall = res$recall
+    ))
+  }
+  
+}))
+df_eval_summary_fuzzy
+
+```
+
+### F1 não NA (válidos)
+
+```{r}
+cnes_com_f1_valido <- names(eval_results)[sapply(eval_results, function(res) {
+  !is.null(res) &&
+  !is.na(res$F1) &&
+  !is.nan(res$F1)
+})]
+
+cnes_com_f1_valido
+```
+
+```{r}
+grupos_cnes <- split(cnes_com_f1_valido, ceiling(seq_along(cnes_com_f1_valido)/4))
+
+# lista para armazenar plots combinados
+combined_plots_list <- list()
+
+for (i in seq_along(grupos_cnes)) {
+  plots_f1 <- lapply(grupos_cnes[[i]], function(cnes) {
+    df_cnes <- mmset_list[[cnes]]
+    
+    analisa_eventos(df_cnes, fuzzy_model, "MORTALITY_NEO_ALL", subt = paste("CNES:", cnes))$plot +
+      ggtitle(NULL)  # remove título interno
+  })
+  
+  # combinar até 4 plots
+  combined <- wrap_plots(plots_f1, ncol = 2) #+  # 2 colunas, 2 linhas por grupo
+   # plot_annotation(title = 'CNES com F1 válido')
+  
+  combined_plots_list[[i]] <- combined
+}
+
+# exibir cada grupo
+for (p in combined_plots_list) {
+  print(p)
+}
+
+rm( i, combined, grupos_cnes, combined_plots_list, plots_f1, p)
+```
+
+# Avaliação Geográfica
+
+```{r}
+# 1) Criar uma tabela CNES → UF (origem)
+cnes_origem <- dados %>%
+  select(CODE_CNES, origem) %>%
+  filter(!is.na(origem)) %>%
+  distinct(CODE_CNES, origem)
+
+# 2) Juntar com o resumo do fuzzy evaluation
+df_eval_summary_fuzzy_uf <- df_eval_summary_fuzzy %>%
+  left_join(cnes_origem,
+            by = c("cnes" = "CODE_CNES"))
+
+# 3) Ver resultado
+print(df_eval_summary_fuzzy_uf)
+```
+
+```{r}
+
+metricas_por_uf <- df_eval_summary_fuzzy_uf %>%
+  mutate(origem = as.integer(origem)) %>%
+  left_join(
+    tribble(
+      ~cod_uf, ~sigla,
+      11, "RO", 12, "AC", 13, "AM", 14, "RR", 15, "PA", 16, "AP", 17, "TO",
+      21, "MA", 22, "PI", 23, "CE", 24, "RN", 25, "PB", 26, "PE", 27, "AL",
+      28, "SE", 29, "BA", 31, "MG", 32, "ES", 33, "RJ", 35, "SP", 41, "PR",
+      42, "SC", 43, "RS", 50, "MS", 51, "MT", 52, "GO", 53, "DF"
+    ),
+    by = c("origem" = "cod_uf")
+  ) %>%
+  filter(!is.na(sigla)) %>%
+  group_by(sigla) %>%
+  summarise(
+    n_cnes = n_distinct(cnes),
+    F1_medio = mean(F1, na.rm = TRUE),
+    precision_media = mean(precision, na.rm = TRUE),
+    recall_medio = mean(recall, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(F1_medio))
+
+metricas_por_uf
+
+```

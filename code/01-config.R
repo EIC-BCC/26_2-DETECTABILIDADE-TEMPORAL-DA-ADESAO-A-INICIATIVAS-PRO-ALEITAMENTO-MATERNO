@@ -8,6 +8,7 @@ suppressPackageStartupMessages({
   library(lubridate)
   library(ggplot2)
   library(zoo)
+  library(daltoolbox)
 })
 
 `%||%` <- function(x, y) {
@@ -27,6 +28,7 @@ code_dir <- file.path(project_root, "code")
 data_dir <- file.path(project_root, "data")
 output_dir <- file.path(code_dir, "output")
 plots_dir <- file.path(output_dir, "plots")
+figures_dir <- file.path(output_dir, "figures")
 harbinger_repo <- "C:/Git/dal/harbinger"
 
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
