@@ -9,6 +9,9 @@ suppressPackageStartupMessages({
   library(ggplot2)
   library(zoo)
   library(daltoolbox)
+  library(geobr)
+  library(cowplot)
+  library(sf)
 })
 
 `%||%` <- function(x, y) {
@@ -54,3 +57,17 @@ save_object <- function(object, name) {
 load_object <- function(name) {
   readRDS(file.path(output_dir, name))
 }
+
+save_plot <- function(plot_obj, code, filename, width = 7, height = 4) {
+  
+  target_dir <- file.path(figures_dir, code)
+  dir.create(target_dir, recursive = TRUE, showWarnings = FALSE)
+  
+  ggsave(
+    filename = file.path(target_dir, paste0(filename, '.pdf')),
+    plot = plot_obj,
+    width = width,
+    height = height
+  )
+}
+

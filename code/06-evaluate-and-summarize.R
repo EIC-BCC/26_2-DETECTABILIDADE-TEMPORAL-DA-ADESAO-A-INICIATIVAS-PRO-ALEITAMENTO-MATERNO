@@ -1,8 +1,8 @@
 config_path <- if (file.exists(file.path("code", "01-config.R"))) file.path("code", "01-config.R") else "01-config.R"
 source(config_path)
 
-hospital_series <- load_object("hospital_series.rds")
-detections <- load_object("detections.rds")
+hospital_series <- load_object("04-hospital_series.rds")
+detections <- load_object("05-detections.rds")
 
 evaluate_one <- function(
     series_df,
@@ -11,12 +11,7 @@ evaluate_one <- function(
     k_values = c(6, 12, 24)
 ) {
   
-  truth <- series_df[[event_col]]
-  
-  if (
-    is.null(detection_obj$detection) ||
-    !any(truth, na.rm = TRUE)
-  ) {
+  if (is.null(detection_obj$detection)) {
     return(
       tibble(
         k = k_values,
@@ -31,7 +26,7 @@ evaluate_one <- function(
     evaluation <- daltoolbox::evaluate(
       harbinger::har_eval_soft(sw_size = k),
       detection_obj$detection$event,
-      truth
+      series_df[[event_col]]
     )
 
     tibble(
@@ -68,10 +63,12 @@ event_cols <- c(
 evaluation_summary <- imap_dfr(detections, function(model_results, cnes) {
   series_df <- hospital_series[[cnes]]
 
-  imap_dfr(model_results, function(detection_obj, model_name) {
+  imap_dfr(model_results, function(detection_obj, model_name) {#cada modelo
     
-    imap_dfr(event_cols,function(event_col, campaign) {
-      
+    imap_dfr(event_cols,function(event_col, campaign) {#cada evento
+        if (!any(series_df[[event_col]], na.rm = TRUE)) {
+          return(NULL)
+        }
         evaluate_one(series_df, detection_obj, event_col) %>%
           mutate(CODE_CNES = cnes, model = model_name, campaign = campaign, .before = 1)
       }
@@ -107,5 +104,5 @@ campaign_summary <- imap_dfr(detections, function(model_results, cnes) {
     .groups = "drop"
   )
 
-save_object(evaluation_summary, "evaluation_summary.rds")
-readr::write_csv(campaign_summary, file.path(output_dir, "campaign_summary.csv"))
+save_object(evaluation_summary, "06-evaluation_summary.rds")
+readr::write_csv(campaign_summary, file.path(output_dir, "06-campaign_summary.csv"))

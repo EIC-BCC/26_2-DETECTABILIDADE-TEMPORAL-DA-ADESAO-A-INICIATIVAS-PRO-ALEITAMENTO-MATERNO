@@ -51,4 +51,4 @@ rsconnect/
 
 # arquivos grandes
 code/output/latest_data.rds
-data/mortality_data_cefet_all.RData
+data/mortality_data_all.RData

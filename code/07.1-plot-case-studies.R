@@ -1,9 +1,10 @@
 config_path <- if (file.exists(file.path("code", "01-config.R"))) file.path("code", "01-config.R") else "01-config.R"
 source(config_path)
 
-hospital_series <- load_object("hospital_series.rds")
-detections <- load_object("detections.rds")
-evaluation_summary <- load_object("evaluation_summary.rds")
+
+hospital_series <- load_object("04-hospital_series.rds")
+detections <- load_object("05-detections.rds")
+evaluation_summary <- load_object("06-evaluation_summary.rds")
 
 plot_one_case <- function(cnes, model_name = "hcp_pelt") {
   series_df <- hospital_series[[cnes]]
@@ -21,13 +22,44 @@ plot_one_case <- function(cnes, model_name = "hcp_pelt") {
     series_df$event_any,
     idx = series_df$date
   ) +
-    scale_x_date(date_breaks = "1 year", date_labels = "%Y") +
-    ggtitle(paste("CNES", cnes), subtitle = model_name) +
+    scale_x_date(
+      date_breaks = "1 year",
+      date_labels = "%Y"
+    ) +
+    ggtitle(
+      paste("CNES", cnes),
+      subtitle = model_name
+    ) +
     geom_vline(
-      data = series_df %>% filter(event_any),
-      aes(xintercept = date),
-      color = "blue",
-      linewidth = 0.4
+      data = series_df %>% filter(event_IHAC %in% TRUE),
+      aes(xintercept = date, color = "IHAC"),
+      linewidth = 0.6
+    ) +
+    geom_vline(
+      data = series_df %>% filter(event_BLH %in% TRUE),
+      aes(xintercept = date, color = "BLH"),
+      linewidth = 0.6
+    ) +
+    geom_vline(
+      data = series_df %>% filter(event_MC %in% TRUE),
+      aes(xintercept = date, color = "MC"),
+      linewidth = 0.6
+    ) +
+    scale_color_manual(
+      name = "Campanhas",
+      values = c(
+        "IHAC" = "#D55E00",
+        "BLH" = "#009E73",
+        "MC" = "#CC79A7"
+      ),
+      breaks = c("IHAC", "BLH", "MC")
+    ) +
+    theme(
+      axis.text.x = element_text(
+        angle = 45,
+        hjust = 1,
+        vjust = 1
+      )
     )
   
   out_dir <- file.path(plots_dir, paste0("07.1_",model_name))
@@ -35,10 +67,13 @@ plot_one_case <- function(cnes, model_name = "hcp_pelt") {
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   
   ggsave(
-    filename = file.path(out_dir, paste0(cnes, "_", model_name, ".png")),
+    filename = file.path(
+      out_dir,
+      paste0(cnes, "_", model_name, ".pdf")
+    ),
     plot = p,
-    width = 14,
-    height = 7,
+    width = 8,
+    height = 4,
     dpi = 300
   )
 

@@ -1,7 +1,6 @@
 config_path <- if (file.exists(file.path("code", "01-config.R"))) file.path("code", "01-config.R") else "01-config.R"
 source(config_path)
 
-
 #--------------------------------------------------
 # P1 P2
 #--------------------------------------------------
@@ -37,44 +36,80 @@ compute_eval_plot_data <- function(evaluation_summary) {
 
 eval_plot_data <- compute_eval_plot_data(evaluation_summary)
 
-# eval_plot_data <- evaluation_summary %>%
-#   group_by(model, k) %>%
-#   summarise(
-#     mean_f1 = mean(f1, na.rm = TRUE),
-#     mean_precision = mean(precision, na.rm = TRUE),
-#     mean_recall = mean(recall, na.rm = TRUE),
-#     .groups = "drop"
-#   )
 
 # Gráfico de barras comparativo usando a estética do daltoolbox/ggplot2
-p1 <- ggplot(eval_plot_data, aes(x = factor(k), y = mean_f1, fill = reorder(model, mean_f1))) +
+p11 <- ggplot(eval_plot_data, aes(x = factor(k), y = mean_f1, fill = reorder(model, mean_f1))) +
   geom_bar(stat = "identity", position = "dodge") +
   theme_minimal() +
   labs(
-    title = "Avaliação de Performance dos Modelos",
-    subtitle = "Média do F1-Score por janela de tolerância (k)",
+    # title = "Avaliação de Performance dos Modelos",
+    # subtitle = "Média do F1-Score por janela de tolerância (k)",
     x = "Janela de Tolerância (k meses)",
     y = "F1-Score Médio",
     fill = "Modelo"
   ) +
-  scale_fill_brewer(palette = "Set2")
-print(p1)
+  scale_fill_viridis_d(option = "turbo")
+print(p11)
 
 
-p2 <- ggplot(eval_plot_data, aes(x = reorder(model, mean_f1), y = mean_f1, fill = factor(k))) +
+p12 <- ggplot(eval_plot_data, aes(x = reorder(model, mean_f1), y = mean_f1, fill = factor(k))) +
   geom_bar(stat = "identity", position = "dodge") +
   coord_flip() +
   theme_minimal() +
   labs(
-    title = "Performance dos Modelos por Janela de Tolerância",
-    subtitle = "Impacto da variação de k meses no F1-Score médio",
-    x = "Modelo Preditivo",
+    # title = "Performance dos Modelos por Janela de Tolerância",
+    # subtitle = "Impacto da variação de k meses no F1-Score médio",
+    x = "Detector",
     y = "F1-Score Médio",
     fill = "Janela (k)",
   ) +
-  scale_fill_brewer(palette = "Blues")
+  scale_fill_viridis_d(option = "mako",
+                       direction = -1,
+                       begin = 0.2,
+                       end = 0.8,)
 
-print(p2)
+print(p12)
+
+############################
+
+
+eval_plot_long <- eval_plot_data %>%
+  pivot_longer(
+    cols = c(mean_f1, mean_precision, mean_recall),
+    names_to = "metric",
+    values_to = "value"
+  ) %>%
+  mutate(
+    metric = recode(
+      metric,
+      mean_f1 = "F1-score",
+      mean_precision = "Precisão",
+      mean_recall = "Recall"
+    )
+  )
+p13 <- ggplot(
+  eval_plot_long,
+  aes(
+    x = factor(k),
+    y = value,
+    fill = metric
+  )
+) +
+  geom_bar(
+    stat = "identity",
+    position = "dodge"
+  ) +
+  facet_wrap(~ model) +
+  theme_minimal() +
+  labs(
+    #title = "Avaliação de Performance dos Modelos",
+    x = "Janela de tolerância (k meses)",
+    y = "Valor médio",
+    fill = "Métrica"
+  ) +
+  scale_fill_viridis_d(option = 'viridis')
+
+print(p13)
 
 
 
@@ -102,7 +137,27 @@ camp_plot_data_top <- camp_plot_data %>%
 
 camp_plot_data_top <- camp_plot_data_top %>%
   group_by(model, window, campaign) %>%
-  mutate(prop = count / sum(count))
+  mutate(
+     prop = count / sum(count),
+     label = ifelse(
+       prop > 0,
+       paste0(
+         count,
+         "\n(",
+         scales::percent(prop, accuracy = 0.1),
+         ")"
+       ),
+       ""
+     ))
+
+camp_plot_data_top <- camp_plot_data_top %>%
+  mutate(
+    window = factor(window),
+    relative_position = factor(
+      relative_position,
+      levels = c("after", "coincident", "before")
+    )
+  )
 
 
 
@@ -110,20 +165,41 @@ camp_plot_data_top <- camp_plot_data_top %>%
 #
 # CLEAN
 #
-p3 <- ggplot(camp_plot_data_top, aes(x = campaign, y = count, fill = relative_position)) +
-  geom_bar(stat = "identity", position = "fill") + # "fill" mostra a proporção (100%) 
-  facet_grid(model ~ window) +
+
+p23 <- ggplot(
+  camp_plot_data_top,
+  aes(
+    x = window,
+    y = count,
+    fill = relative_position
+  )
+) +
+  geom_bar(
+    stat = "identity",
+    position = "fill"
+  ) +
+  facet_grid(
+    model ~ campaign
+  ) +
+  coord_flip() +
   theme_light() +
-  labs( 
-    title = "Distribuição das Detecções em Relação às Campanhas",
-    subtitle = "Facitado por Modelo e Janela (k)",
-    x = "Tipo de Campanha",
+  labs(
+    title = "Distribuição das Detecções em Relação às Iniciativas",
+    x = "Janela de tolerância (meses)",
     y = "Proporção de Detecções",
-    fill = "Posição Relativa" 
-    ) + 
-  scale_fill_manual(values = c("before" = "#E41A1C", "coincident" = "#4DAF4A", "after" = "#377EB8")) +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1)) 
-print(p3)
+    fill = "Posição Relativa"
+  ) +
+  scale_fill_manual(
+    values = c(
+      "before" = "#E41A1C",
+      "coincident" = "#4DAF4A",
+      "after" = "#377EB8"
+    )
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
+print(p23)
 
 
 
@@ -134,49 +210,57 @@ print(p3)
 #
 # Números
 #
-p4 <- ggplot(camp_plot_data_top, aes(x = campaign, y = count, fill = relative_position)) +
-  geom_bar(stat = "identity", position = "fill") +
+p24 <- ggplot(
+  camp_plot_data_top,
+  aes(
+    x = window,
+    y = count,
+    fill = relative_position
+  )
+) +
+  geom_bar(
+    stat = "identity",
+    position = "fill"
+  ) +
   geom_text(
-    aes(label = ifelse(
-      prop > 0.08,
-      paste0(count, "\n(", round(prop * 100, 1), "%)"),
-      ""
-    )),
+    aes(label = label),
     position = position_fill(vjust = 0.5),
     size = 3,
+    color = "black",
     lineheight = 0.9
   ) +
-  facet_grid(model ~ window) +
-  coord_cartesian(clip = "off") +
+  facet_grid(
+    model ~ campaign
+  ) +
+  coord_flip() +
   theme_light() +
   labs(
-    title = "Distribuição das Detecções em Relação às Campanhas",
-    subtitle = "Proporção com contagem absoluta (Top 3 modelos)",
-    x = "Tipo de Campanha",
+    # title = "Distribuição das Detecções em Relação às Campanhas",
+    x = "Janela de tolerância (meses)",
     y = "Proporção de Detecções",
     fill = "Posição Relativa"
   ) +
-  scale_fill_manual(values = c("before" = "#E41A1C", "coincident" = "#4DAF4A", "after" = "#377EB8")) +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1))
-
-print(p4)
+  scale_fill_manual(
+    values = c(
+      "before" = "#E41A1C",
+      "coincident" = "#4DAF4A",
+      "after" = "#377EB8"
+    )
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
+print(p24)
 
 
 
 #--------------------------------------------------
 # Save Plot
 #--------------------------------------------------
-save_plot <- function(plot_obj, filename, width = 10, height = 6) {
-  ggsave(
-    filename = file.path(figures_dir, filename),
-    plot = plot_obj,
-    width = width,
-    height = height,
-    dpi = 300
-  )
-}
 
-save_plot(p1, "performance_por_k.png", width = 10, height = 6)
-save_plot(p2, "performance_modelos_horizontal.png", width = 12, height = 7)
-save_plot(p3, "distribuicao_campanhas_top.png", width = 14, height = 8)
-save_plot(p4, "distribuicao_campanhas_top_num.png", width = 14, height = 8)
+
+save_plot(p11, "07.2-plot-evaluate", "performance_por_k", width = 7, height = 4)
+save_plot(p12, "07.2-plot-evaluate", "performance_modelos_horizontal", width = 7, height = 4)
+save_plot(p13, "07.2-plot-evaluate", "performance_prf", width = 7, height = 4)
+save_plot(p23, "07.2-plot-evaluate", "distribuicao_iniciativas_top", width = 10, height = 6)
+save_plot(p24, "07.2-plot-evaluate", "distribuicao_iniciativas_top_num", width = 10, height = 6)

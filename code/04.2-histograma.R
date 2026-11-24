@@ -67,25 +67,23 @@ diagnose_series_quality <- function(
   
   #--------------------------------------
   # histogramas
+  p_na <- plot_prop_histogram(
+    prop_df,
+    "prop_na",
+    k_na,
+    "Proporção de NA"
+  )
+  
+  p_zero <- plot_prop_histogram(
+    prop_df,
+    "prop_zero",
+    k_zero,
+    "Proporção de zeros"
+  )
+  
   if (show_plots) {
-    
-    print(
-      plot_prop_histogram(
-        prop_df,
-        "prop_na",
-        k_na,
-        "Proporção de NA"
-      )
-    )
-    
-    print(
-      plot_prop_histogram(
-        prop_df,
-        "prop_zero",
-        k_zero,
-        "Proporção de zeros"
-      )
-    )
+    print(p_na)
+    print(p_zero)
   }
   
   #--------------------------------------
@@ -110,7 +108,9 @@ diagnose_series_quality <- function(
   
   #--------------------------------------
   return(list(
-    prop_df = prop_df
+    prop_df = prop_df,
+    plot_na = p_na,
+    plot_zero = p_zero
   ))
 }
 
@@ -119,78 +119,109 @@ diagnose_series_quality <- function(
 
 
 
-
-#--------------------------------------------------
-# Proporção de NA
-#--------------------------------------------------
-calc_prop_na <- function(df) {
-  df %>%
+#############################################
+plot_removed_NA_series <- function(series_list,
+                                   k_na = 0.125) {
+  
+  df <- bind_rows(series_list)
+  
+  removed_NA <- df %>%
     group_by(CODE_CNES) %>%
-    summarise(prop_na = mean(is.na(MORTALITY_NEO_ALL)), .groups = "drop")
+    summarise(
+      prop_na = mean(is.na(MORTALITY_NEO_ALL)),
+      .groups = "drop"
+    ) %>%
+    filter(prop_na >= k_na)
+  
+  
+  plot_df <- df %>%
+    inner_join(
+      removed_NA %>% select(CODE_CNES, prop_na),
+      by = "CODE_CNES"
+    )
+  
+  
+  ggplot(
+    plot_df,
+    aes(
+      x = date,
+      y = MORTALITY_NEO_ALL
+    )
+  ) +
+    geom_line(
+      linewidth = 0.6
+    ) +
+    geom_point(
+      data = plot_df %>% filter(is.na(MORTALITY_NEO_ALL)),
+      aes(y = 0),
+      color = "red",
+      size = 1.5
+    ) +
+    facet_wrap(
+      ~ CODE_CNES,
+      scales = "free_y",
+      ncol = 3,
+      labeller = labeller(CODE_CNES = function(x) "")
+    ) +
+    theme_minimal() +
+    theme(
+      axis.text = element_blank(),
+      axis.ticks = element_blank(),
+      axis.title = element_blank(),
+      plot.title = element_blank(),
+      plot.subtitle = element_blank(),
+      strip.text = element_blank(),
+      strip.background = element_blank()
+    )
 }
 
-#--------------------------------------------------
-# Proporção de zeros
-#--------------------------------------------------
-calc_prop_zero <- function(df) {
-  df %>%
+
+#############################
+plot_removed_zero_series <- function(series_list,
+                                     k_zero = 0.875) {
+  
+  df <- bind_rows(series_list)
+  
+  removed_zero <- df %>%
     group_by(CODE_CNES) %>%
-    summarise(prop_zero = mean(MORTALITY_NEO_ALL == 0, na.rm = TRUE), .groups = "drop")
-}
-
-#--------------------------------------------------
-# Filtrar CNES baseado em proporção
-#--------------------------------------------------
-get_cnes_by_threshold <- function(prop_df, var, k) {
-  prop_df %>%
-    filter(.data[[var]] >= k) %>%
-    pull(CODE_CNES)
-}
-
-#--------------------------------------------------
-# Função principal ( não usado )
-#--------------------------------------------------
-filter_by_proportion <- function(df, k_na = 0.125, k_zero = 0.875, verbose = TRUE) {
+    summarise(
+      prop_zero = mean(MORTALITY_NEO_ALL == 0, na.rm = TRUE),
+      .groups = "drop"
+    ) %>%
+    filter(prop_zero >= k_zero)
   
-  #-------------------------------
-  # Filtro por NA
-  prop_na <- calc_prop_na(df)
-  cnes_na <- get_cnes_by_threshold(prop_na, "prop_na", k_na)
   
-  n_antes <- n_distinct(df$CODE_CNES)
+  plot_df <- df %>%
+    inner_join(
+      removed_zero %>% select(CODE_CNES, prop_zero),
+      by = "CODE_CNES"
+    )
   
-  df_filtered <- df %>%
-    filter(!(CODE_CNES %in% cnes_na))
   
-  n_depois <- n_distinct(df_filtered$CODE_CNES)
-  
-  if (verbose) {
-    cat("Filtro por proporção de NA\n")
-    cat(paste0("Antes: ", n_antes,
-               " | Depois: ", n_depois,
-               " | Removidos: ", n_antes - n_depois,
-               " | Proporção: ", round((n_antes - n_depois)/n_antes, 3), "\n\n"))
-  }
-  
-  #-------------------------------
-  # Filtro por zeros
-  prop_zero <- calc_prop_zero(df_filtered)
-  cnes_zero <- get_cnes_by_threshold(prop_zero, "prop_zero", k_zero)
-  
-  n_antes <- n_distinct(df_filtered$CODE_CNES)
-  
-  df_filtered <- df_filtered %>%
-    filter(!(CODE_CNES %in% cnes_zero))
-  
-  n_depois <- n_distinct(df_filtered$CODE_CNES)
-  
-  if (verbose) {
-    cat("Filtro por proporção de zeros\n")
-    cat(paste0("Antes: ", n_antes,
-               " | Depois: ", n_depois,
-               " | Removidos: ", n_antes - n_depois,
-               " | Proporção: ", round((n_antes - n_depois)/n_antes, 3), "\n"))
-  }
-  
-  return(df_filtered)
+  ggplot(
+    plot_df,
+    aes(
+      x = date,
+      y = MORTALITY_NEO_ALL
+    )
+  ) +
+    geom_line(
+      linewidth = 0.6
+    ) +
+    facet_wrap(
+      ~ CODE_CNES,
+      scales = "free_y",
+      ncol = 5,
+      labeller = labeller(CODE_CNES = function(x) "")
+    ) +
+    theme_minimal() +
+    theme(
+      axis.text = element_blank(),
+      axis.ticks = element_blank(),
+      axis.title = element_blank(),
+      plot.title = element_blank(),
+      plot.subtitle = element_blank(),
+      strip.text = element_blank(),
+      strip.background = element_blank()
+    )
 }
