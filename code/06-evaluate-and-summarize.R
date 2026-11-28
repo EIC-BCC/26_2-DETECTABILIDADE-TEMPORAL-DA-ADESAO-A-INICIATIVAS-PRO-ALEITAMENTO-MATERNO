@@ -105,4 +105,4 @@ campaign_summary <- imap_dfr(detections, function(model_results, cnes) {
   )
 
 save_object(evaluation_summary, "06-evaluation_summary.rds")
-readr::write_csv(campaign_summary, file.path(output_dir, "06-campaign_summary.csv"))
+save_object(campaign_summary, "06-campaign_summary.rds")

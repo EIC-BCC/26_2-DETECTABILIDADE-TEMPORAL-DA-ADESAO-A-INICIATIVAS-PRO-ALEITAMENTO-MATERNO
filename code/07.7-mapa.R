@@ -430,7 +430,10 @@ save_plot(
   p_mapa_brasil_anual +
     theme(
       plot.title = element_blank(),
-      plot.subtitle = element_blank()
+      plot.subtitle = element_blank(),
+      legend.title = element_text(size = 14),
+      legend.text = element_text(size = 12),
+      legend.key.size = unit(0.8, "cm")
     ),
   code = "mapas",
   filename = "mapa_brasil_porte_anual",
@@ -442,7 +445,10 @@ save_plot(
   p_mapa_rj_anual +
     theme(
       plot.title = element_blank(),
-      plot.subtitle = element_blank()
+      plot.subtitle = element_blank(),
+      legend.title = element_text(size = 14),
+      legend.text = element_text(size = 12),
+      legend.key.size = unit(0.8, "cm")
     ),
   code = "mapas",
   filename = "mapa_rj_porte_anual",
@@ -454,7 +460,10 @@ save_plot(
   p_mapa_sp_anual +
     theme(
       plot.title = element_blank(),
-      plot.subtitle = element_blank()
+      plot.subtitle = element_blank(),
+      legend.title = element_text(size = 14),
+      legend.text = element_text(size = 12),
+      legend.key.size = unit(0.8, "cm")
     ),
   code = "mapas",
   filename = "mapa_sp_porte_anual",
@@ -463,7 +472,14 @@ save_plot(
 )
 
 save_plot(
-  p_sp_final,
+  p_sp_final+
+    theme(
+      plot.title = element_blank(),
+      plot.subtitle = element_blank(),
+      legend.title = element_text(size = 14),
+      legend.text = element_text(size = 12),
+      legend.key.size = unit(0.8, "cm")
+    ),
   code = "mapas",
   filename = "mapa_sp_porte_anual_zoom",
   width = 10,
