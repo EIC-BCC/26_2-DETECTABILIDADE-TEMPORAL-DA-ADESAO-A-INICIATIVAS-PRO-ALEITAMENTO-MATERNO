@@ -1,6 +1,16 @@
 # TCC Ichiro
 
-Repositório de apoio ao TCC sobre aleitamento materno, mortalidade neonatal e análise temporal de eventos.
+------------------------------------------------------------------------
+
+**Aluno:** Carlos Ichiro Falcão de Souza Matsushita
+
+**Título do TCC:** DETECTABILIDADE TEMPORAL DA ADESÃO A INICIATIVAS PRÓ-ALEITAMENTO MATERNO POR MEIO DE PONTOS DE MUDANÇA
+
+**Semestre de Defesa:** 2026/2
+
+[PDF do TCC](https://github.com/EIC-BCC/26_2-DETECTABILIDADE-TEMPORAL-DA-ADESAO-A-INICIATIVAS-PRO-ALEITAMENTO-MATERNO/blob/main/TCC-Ichiro.pdf)
+
+------------------------------------------------------------------------
 
 ## Estrutura atual
 
@@ -19,6 +29,8 @@ A pasta possui um README próprio.
 
 Bases de dados e arquivos auxiliares usados na análise.
 
+------------------------------------------------------------------------
+
 ## Como executar
 
 Para executar o pipeline completo de análise, utilize o script code/00-run-pipeline.R:
@@ -28,6 +40,8 @@ code/00-run-pipeline.R
 ```
 
 O script executa as etapas do processamento e da análise dos dados.
+
+------------------------------------------------------------------------
 
 ## Resultados
 
