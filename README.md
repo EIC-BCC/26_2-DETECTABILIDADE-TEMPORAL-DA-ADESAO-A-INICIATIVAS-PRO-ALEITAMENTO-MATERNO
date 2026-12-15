@@ -8,7 +8,7 @@
 
 **Semestre de Defesa:** 2026/2
 
-[PDF do TCC](https://github.com/EIC-BCC/26_2-DETECTABILIDADE-TEMPORAL-DA-ADESAO-A-INICIATIVAS-PRO-ALEITAMENTO-MATERNO/blob/main/TCC-Ichiro.pdf)
+[PDF do TCC](https://github.com/EIC-BCC/26_2-DETECTABILIDADE-TEMPORAL-DA-ADESAO-A-INICIATIVAS-PRO-ALEITAMENTO-MATERNO/blob/main/TCC_Ichiro.pdf)
 
 ------------------------------------------------------------------------
 
