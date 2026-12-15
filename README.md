@@ -2,12 +2,6 @@
 
 Repositório de apoio ao TCC sobre aleitamento materno, mortalidade neonatal e análise temporal de eventos.
 
-Os arquivos LaTeX do texto principal foram levados para o Overleaf. Este repositório agora serve principalmente para:
-
-- preservar dados, código e referências do projeto
-- registrar o que ainda falta fazer no TCC
-- manter histórico local de apoio à escrita e à análise
-
 ## Estrutura atual
 
 ### `code/`
